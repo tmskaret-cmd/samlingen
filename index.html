@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8">
+<title>Samlingen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Samlingen">
+<meta name="theme-color" content="#a8141f"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="ikon-180.png">
+<script src="zxing.min.js" defer></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#150a0b);--ink:light-dark(#1d0f10,#f6eceb);--dus:light-dark(#6d5557,#bfa6a6);--felt:light-dark(#f5eeed,#26161a);--rod:light-dark(#a8141f,#8d111b);--lenke:light-dark(#a8141f,#ff8d8d);--strek:light-dark(#e6d9d8,#3b2428);--gul:light-dark(#fff4c2,#4a3d10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.tom{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #ffb3b3;outline-offset:2px}
+a{color:var(--lenke);text-underline-offset:3px}
+header{position:sticky;top:0;z-index:2;background:var(--rod);color:#fff;padding:12px max(4vw,16px) 14px}
+header>div{max-width:1240px;margin:auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 24px;align-items:center}
+.kat{display:flex;gap:4px;background:#0003;border-radius:8px;padding:4px}
+.kat button{flex:1;height:44px;border:0;border-radius:5px;background:none;color:#fff;padding:0 14px;font-size:17px;font-weight:600;white-space:nowrap}.kat button span{font-weight:400;margin-left:6px}
+.kat button[aria-pressed=true]{background:#fff;color:#a8141f}
+.sokrad{display:flex;gap:8px}
+#sok{flex:1;width:100%;height:48px;border:0;border-radius:6px;background:#fff;color:#1d0f10;padding:0 14px;font-size:18px}
+#sok::placeholder{color:#7a6163}
+.ikon{flex:0 0 auto;height:48px;min-width:48px;border:0;border-radius:6px;background:#fff2;color:#fff;font-weight:600;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px}
+.ikon svg{width:24px;height:24px}
+main{max-width:1240px;margin:auto;padding:14px max(4vw,16px) 60px}
+.linje{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+#svar{margin:0;font-size:19px;font-weight:600}#svar small{display:block;font-size:15px;font-weight:400;color:var(--dus)}
+#svar button,.lenkeknapp{border:0;background:none;padding:6px 0;color:var(--lenke);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+#lest{margin:-6px 0 12px;color:var(--dus);font-size:15px}
+.valg{display:flex;gap:8px}
+.valg button,.valg select{height:44px;border:1px solid var(--strek);border-radius:6px;background:var(--felt);padding:0 12px;font-size:16px}
+.valg button[aria-pressed=true]{background:var(--rod);color:#fff;border-color:var(--rod)}
+#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px;margin:0;padding:0;list-style:none}
+.bok{grid-column:1/-1;font:700 26px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--lenke);border-bottom:1px solid var(--strek);padding:8px 0 6px}
+.bok button{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left}
+#liste li>button,.kort button{display:block;width:100%;border:0;background:none;padding:0;text-align:left}
+.oms{position:relative;display:block;aspect-ratio:5/7;border-radius:3px;overflow:hidden;background:var(--felt);box-shadow:0 1px 2px #0004,0 6px 16px #0002}
+.oms img{width:100%;height:100%;object-fit:cover;display:block}.oms.b img{object-fit:contain}
+#liste.rad{display:block}.rad li:not(.bok){border-bottom:1px solid var(--strek)}.rad .oms{flex:0 0 40px}.rad .tom{font-size:0}.rad .to{display:none}#liste.rad li>button{display:flex;gap:14px;align-items:center;padding:8px 0}.rad .nvn{margin:0}
+.tom{display:flex;align-items:flex-end;height:100%;padding:12px;font-size:25px;color:#fff;overflow:hidden;overflow-wrap:break-word;hyphens:auto}
+.to{position:absolute;top:8px;right:8px;background:#fff;color:#a8141f;font-weight:600;font-size:14px;padding:2px 8px;border-radius:4px}
+.nvn{display:block;margin-top:8px;font-weight:600;line-height:1.25}.un{display:block;color:var(--dus);font-size:14px}
+.tom-liste{grid-column:1/-1;color:var(--dus);max-width:60ch}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(1080px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#150a0bd9}
+.topp{position:sticky;top:0;z-index:1;display:flex;justify-content:flex-end;gap:8px;background:var(--rod);padding:8px max(3vw,12px)}
+.topp button{height:44px;min-width:44px;border:0;border-radius:6px;background:#fff2;color:#fff;padding:0 16px;font-weight:600}
+.film{display:grid;gap:24px;padding:20px max(3vw,16px) 48px}
+.rull{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0;scrollbar-width:none}
+.rull figure{flex:0 0 100%;scroll-snap-align:center;margin:0;text-align:center}
+.rull button{border:0;background:none;padding:0;cursor:zoom-in}
+.rull img{display:block;min-height:120px;max-width:100%;max-height:62dvh;border-radius:3px;margin:auto}
+figcaption{color:var(--dus);font-size:15px;margin-top:8px}
+.snu,.knapp{justify-self:center;min-height:44px;border:1px solid var(--strek);border-radius:6px;background:var(--felt);padding:0 18px;font-weight:600}
+.knapp.hoved{background:var(--rod);border-color:var(--rod);color:#fff}
+.film h2{font-size:40px;overflow-wrap:break-word}.ogsa{margin:4px 0 0;font-size:18px;color:var(--dus)}
+.fakta{margin:8px 0 0;font-size:17px}.hand{max-width:66ch;white-space:pre-line}
+.tekst{max-width:66ch;font-size:17px;margin:14px 0 0}.kilde{color:var(--dus);font-size:14px}
+.lenker{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0}
+.lenker a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+details{margin-top:14px;max-width:66ch}summary{cursor:pointer;color:var(--dus);min-height:44px;display:flex;align-items:center}
+dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 12px;margin:18px 0 0;border-top:1px solid var(--strek);padding-top:16px}
+dt{color:var(--dus)}dd{margin:0}
+dd button{border:0;background:none;color:var(--lenke);padding:4px 0;margin-right:14px;text-decoration:underline;text-underline-offset:3px}
+dd button.hovedrolle{font-weight:600}
+.innhold{margin:0;padding:0;list-style:none}.innhold li{padding:6px 0;border-bottom:1px solid var(--strek)}.innhold li:last-child{border:0}
+.innhold .lenker{margin:2px 0 0;gap:0 14px}.innhold .lenker a{min-height:36px;font-size:15px}
+.mine{margin-top:22px;border-top:1px solid var(--strek);padding-top:16px;display:grid;gap:10px;max-width:66ch}
+.mine h3,.skjema h2{font-size:24px}
+label{display:grid;gap:4px;font-weight:600}label span{font-weight:400;color:var(--dus);font-size:14px}
+input[type=text],input[type=number],textarea{width:100%;min-height:44px;border:1px solid var(--strek);border-radius:6px;background:var(--felt);padding:8px 12px;font-size:17px;font-weight:400}
+textarea{min-height:88px;resize:vertical}
+.lagret{color:var(--dus);font-size:14px;min-height:1.5em;margin:0}
+#stor{width:100vw;background:#000}#stor img{display:block;margin:auto;width:max(100vw,900px);max-width:none;cursor:zoom-out}
+.skjema{display:grid;gap:16px;padding:20px max(3vw,16px) 48px;max-width:720px;margin:auto}
+.to-valg{display:flex;gap:4px;background:var(--felt);border-radius:8px;padding:4px;border:1px solid var(--strek)}
+.to-valg label{flex:1;display:block;text-align:center;position:relative}.to-valg input{position:absolute;opacity:0}
+.to-valg label span{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:5px;color:var(--ink);font-size:16px;font-weight:600}
+.to-valg input:checked+span{background:var(--rod);color:#fff}.to-valg input:focus-visible+span{outline:3px solid #ffb3b3}
+.miniatyr{display:flex;flex-wrap:wrap;gap:8px}.miniatyr figure{margin:0;position:relative}.miniatyr img{width:88px;height:120px;object-fit:cover;border-radius:3px;display:block}
+.miniatyr button{position:absolute;top:2px;right:2px;width:32px;height:32px;border:0;border-radius:50%;background:#000a;color:#fff;font-weight:700}
+.melding{background:var(--gul);border-radius:6px;padding:10px 14px;margin:0}
+.rad-knapper{display:flex;flex-wrap:wrap;gap:10px}
+.personer{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px 12px;margin:12px 0 0;padding:0;list-style:none}
+.skann{display:grid;gap:12px;padding:16px max(3vw,16px) 40px;max-width:640px;margin:auto}.skann h2{font-size:30px}
+.video{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:4/3}.video video{width:100%;height:100%;object-fit:cover;display:block}
+.sikte{position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 999px #0006}
+.spill{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.spill a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;background:var(--rod);color:#fff;text-decoration:none;font-weight:600}
+.innhold .spill{margin:4px 0 2px}.innhold .spill a{min-height:36px;font-size:15px;padding:0 12px}
+.valgliste{display:grid;gap:6px;margin:0;padding:0;list-style:none}.valgliste button{width:100%;text-align:left;border:1px solid var(--strek);border-radius:6px;background:var(--felt);padding:10px 12px}
+#synk{margin:0 0 6px}#synk button{border:0;background:none;padding:0;color:var(--lenke);text-decoration:underline;font-weight:600}
+footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--dus);font-size:14px}
+@media(min-width:860px){.film{padding-top:32px}.rull figure{flex-basis:calc(50% - 7px)}.snu{display:none}.en{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.en figure{flex-basis:100%}dialog{height:auto;border-radius:8px}#stor{height:100dvh;border-radius:0}#stor img{width:auto}}
+@media(max-width:600px){header>div{grid-template-columns:minmax(0,1fr)}.kat button{padding:0 6px;font-size:16px}.kat button span{margin-left:4px}#liste{grid-template-columns:repeat(2,minmax(0,1fr))}.ikon .ord{display:none}}
+</style></head><body>
+<header><div><div class="kat" role="group" aria-label="Samling"><button data-kat="film" aria-pressed="true">Filmer<span></span></button><button data-kat="bok" aria-pressed="false">Fotobøker<span></span></button><button data-kat="onske" aria-pressed="false" hidden>Ønsker<span></span></button></div>
+<div class="sokrad"><input id="sok" type="search" placeholder="Har jeg …? Tittel eller navn" aria-label="Søk i samlingen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+<button class="ikon" id="kamera" hidden aria-label="Skann strekkoden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg><span class="ord">Skann</span></button>
+<button class="ikon" id="ny" hidden aria-label="Legg til"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="ord">Legg til</span></button></div>
+</div></header>
+<main><div class="linje"><p id="svar" role="status">Henter samlingen …</p>
+<div class="valg"><button id="rad" aria-pressed="false">Liste</button>
+<select id="sort" aria-label="Sortering"></select></div></div>
+<p id="lest" hidden></p>
+<ul id="liste"></ul></main>
+<footer><p id="synk" role="status"></p><p id="bunn">Versjon 4 · DTG 2026-12-21-19:31 · erstatter versjon 3 (claude.ai-siden).<br><b>NY i versjon 4:</b> egen app på iPhone og Mac, virker uten nett · skann strekkoden i butikken · bøker fylles ut fra ISBN · filmer får regi, år og roller fra Wikipedia · «Spill av» på Mac-en starter filmen fra disken · iPhone og Mac synker via et privat lager.</p></footer>
+<dialog id="vis" aria-labelledby="vt"><div class="topp"><button id="lukk">Lukk</button></div><div id="innh"></div></dialog>
+<dialog id="stor" aria-label="Stort bilde"><img alt=""></dialog>
+<dialog id="skann" aria-labelledby="st"><div class="topp"><button id="skannLukk">Lukk</button></div><div class="skann"><h2 id="st">Skann strekkoden</h2>
+<p class="kilde">Hold strekkoden vannrett midt i bildet, 10–20 cm unna.</p><div class="video"><video id="video" playsinline muted></video><span class="sikte"></span></div>
+<p class="melding" id="skannMld" role="status" hidden></p><p class="rad-knapper"><button type="button" class="knapp" id="skannBilde">Ta bilde i stedet</button></p>
+<label>Eller skriv sifrene<input type="text" id="skannKode" inputmode="numeric" autocomplete="off" enterkeyhint="search"></label>
+<input type="file" id="skannFil" accept="image/*" capture="environment" hidden></div></dialog>
+<script>{
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const n=s=>String(s??'').toLowerCase().replace(/ø/g,'o').replace(/æ/g,'ae').replace(/½/g,'1/2').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const tett=s=>n(s).replace(/ /g,''),uten=s=>String(s).replace(/^(a|an|the) /i,'');
+const etternavn=s=>{const d=String(s).replace(/\s*\(.*\)$/,'').trim().split(/\s+/);return d.length>1?d.slice(-1)[0]+' '+d.slice(0,-1).join(' '):d[0]};
+const farger=['#7c1a22','#23405c','#5a3a1c','#2c2c34','#5b2350','#7a4a12','#1f4a4d','#44305e'];
+// Typer. En ny samling (kameraer, LP-er) er en ny linje her.
+const TYPE={film:{navn:'Film',fl:'filmer',best:'filmene',person:'Regissør',strek:'Strekkode',rolle:true,tips:'Filmen kan stå under norsk eller engelsk tittel. Prøv også regissøren eller en skuespiller.'},
+            bok:{navn:'Fotobok',fl:'fotobøker',best:'fotobøkene',person:'Fotograf',strek:'ISBN',tips:'Bøkene er lest av ryggene på hyllebildene, og noen rygger er ikke lest ennå. Prøv også fotografen.'}};
+let BASIS=[],F=[],P={},POST=[],NOT={},FILER={},antall={},kat='film';
+const pakker={},pakke=u=>pakker[u]??=fil('pakker/'+u+'.json').then(b=>b.text()).then(JSON.parse).catch(()=>{delete pakker[u];return{}});
+const last=i=>pakke(i.dataset.pakke).then(p=>{const b=p[i.dataset.n];if(b)i.src=b});
+const syn=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){syn.unobserve(x.target);last(x.target)}}),{rootMargin:'400px'});
+const TOM='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const dato=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'';
+const idag=()=>new Date().toISOString().slice(0,10);
+const MAC=/Macintosh/.test(navigator.userAgent)&&!('ontouchend'in document);
+const avstand=(x,y)=>{let p=[...Array(y.length+1).keys()];for(let i=1;i<=x.length;i++){const r=[i];for(let j=1;j<=y.length;j++)r[j]=Math.min(p[j]+1,r[j-1]+1,p[j-1]+(x[i-1]!==y[j-1]));p=r}return p[y.length]};
+const a=(u,t)=>/^https:\/\//.test(u||'')?`<a href="${e(u)}" target="_blank" rel="noopener">${e(t)}</a>`:'';
+const q=s=>encodeURIComponent(s);
+
+// --- Indeks for søk
+function indeks(f){
+  f.alt=f.alt||[];f._t=n(f.tittel);f._tt=tett(f.tittel);f._o=f.alt.map(n);f._ot=f.alt.map(tett);
+  f._inn=(f.innhold||[]).map(x=>[x,[x.t,...(x.alt||[])].map(n)]);
+  f._k=f.s+f._tt+(f.ar||'');
+  f._alt=n([f.tittel,...f.alt,f.ar,f.strekkode,f.forlag,...f.regi||[],...f.roller||[],...f.skuespillere||[],...(f.innhold||[]).flatMap(x=>[x.t,...(x.alt||[])])].join(' '));
+}
+// Poeng: tittel (3–2), innhold i en samleboks (2), navn eller annet (1). Alle ordene må finnes.
+function treff(f,s,ord){
+  const ss=s.replace(/ /g,'');f._via=null;
+  for(const[x,ts]of f._inn)if(ts.some(t=>t.includes(s))){f._via=x;return 2}
+  if(f._t.includes(s)||f._o.some(o=>o.includes(s))||f._tt.includes(ss)||f._ot.some(o=>o.includes(ss)))return f._t.startsWith(s)||f._o.some(o=>o.startsWith(s))?3:2;
+  for(const[x,ts]of f._inn)if(ts.some(t=>t.includes(s))){f._via=x;return 2}
+  return ord.every(o=>f._alt.includes(o))?1:0;
+}
+const likt=s=>{const k=s.replace(/ /g,'');if(k.length<4)return[];return F.filter(f=>f.s===kat&&f.status!=='onske').map(f=>[f,Math.min(...[f._tt,...f._ot].filter(Boolean).flatMap(t=>[avstand(k,t),avstand(k,t.slice(0,k.length))]))]).filter(x=>x[1]<=Math.max(1,Math.floor(k.length/4))).sort((x,y)=>x[1]-y[1]).map(x=>x[0]).filter((f,i,l)=>l.findIndex(x=>x._k===f._k)===i).slice(0,3)};
+const sorter={t:(x,y)=>uten(x.tittel).localeCompare(uten(y.tittel),'nb',{numeric:true}),a:(x,y)=>(x.ar||9999)-(y.ar||9999)||sorter.t(x,y),n:(x,y)=>(y.lagt_til||'').localeCompare(x.lagt_til||''),
+  p:(x,y)=>(x.regi?.[0]?0:1)-(y.regi?.[0]?0:1)||etternavn(x.regi?.[0]||'').localeCompare(etternavn(y.regi?.[0]||''),'nb')||sorter.a(x,y),
+  r:(x,y)=>(x.roller?.[0]?0:1)-(y.roller?.[0]?0:1)||etternavn(x.roller?.[0]||'').localeCompare(etternavn(y.roller?.[0]||''),'nb')||sorter.a(x,y)};
+function sortvalg(){const T=TYPE[kat],v=$('sort').value;const o=[['t','Tittel'],['a','År'],['n','Sist lagt til']];if(T){o.push(['p',T.person]);if(T.rolle)o.push(['r','Hovedrolle'])}
+  $('sort').innerHTML=o.map(([k,t])=>`<option value="${k}">${t}</option>`).join('');$('sort').value=o.some(x=>x[0]===v)?v:'t'}
+
+const omslag=f=>{if(f.ubilder?.length)return `<img src="${TOM}" data-bilde="${e(f.ubilder[0])}" alt="">`;if(f.bilder?.length)return `<img src="${TOM}" data-pakke="lite-${Math.floor(f.p/24)}" data-n="${e(f.id)}" alt="">`;return `<span class="tom" style="background:${farger[[...String(f.id)].reduce((s,c)=>s+c.charCodeAt(0),0)%8]}">${e(f.tittel)}</span>`};
+const kort=f=>`<li><button data-id="${e(f.id)}"><span class="oms ${f.s[0]}">${omslag(f)}${antall[f._k]>1&&f.status!=='onske'?`<span class="to">${antall[f._k]} stk.</span>`:''}</span><span><span class="nvn">${e(f.tittel)}</span><span class="un">${e([f.ar,f.regi?.[0],kat==='onske'&&TYPE[f.s]?.navn].filter(Boolean).join(' · '))}</span></span></button></li>`;
+
+function tegn(){
+  const raa=$('sok').value.trim(),s=n(raa),ord=s.split(' '),T=TYPE[kat],sv=$('svar'),sort=$('sort').value;
+  if(kat==='onske')return tegnOnsker(raa,s,ord);
+  const alle=F.filter(f=>f.status!=='onske').map(f=>[f,s?treff(f,s,ord):1]).filter(x=>x[1]),l=alle.filter(x=>x[0].s===kat),andre=s?alle.length-l.length:0;
+  l.sort((x,y)=>y[1]-x[1]||sorter[sort](x[0],y[0]));
+  const t=l.filter(x=>x[1]>1),via=t.find(x=>x[0]._via);
+  const onsk=s?POST.filter(p=>p.status==='onske'&&treff(p,s,ord)>0):[];
+  if(!s)sv.innerHTML=`${l.length} ${T.fl}`;
+  else if(t.length===1&&via)sv.innerHTML=`Ja, «${e(via[0]._via.t)}» ligger i samleboksen «${e(via[0].tittel)}»`;
+  else if(t.length)sv.innerHTML=`Ja, du har ${t.length===1?'den':t.length+' med «'+e(raa)+'» i tittelen'}${via?`<small>«${e(via[0]._via.t)}» ligger i samleboksen «${e(via[0].tittel)}»</small>`:''}${l.length>t.length?`<small>og ${l.length-t.length} til der «${e(raa)}» er nevnt</small>`:''}`;
+  else if(l.length)sv.innerHTML=`${l.length} ${l.length===1?T.navn.toLowerCase():T.fl} med «${e(raa)}»<small>Ingen tittel passer, men navn, år eller strekkode gjør det.</small>`;
+  else{const m=likt(s);sv.innerHTML=`Nei, fant ikke «${e(raa)}» blant ${T.best}.${onsk.length?'':`<small>${T.tips}</small>`}${m.length?`<small>Mente du ${m.map(f=>`<button data-sok="${e(f.tittel)}">${e(f.tittel)}</button>`).join(' eller ')}?</small>`:''}`}
+  if(onsk.length)sv.insertAdjacentHTML('beforeend',`<small>På ønskelisten: ${onsk.map(p=>`<button data-id="${e(p.id)}">${e(p.tittel)}</button>`).join(', ')}</small>`);
+  const ak=Object.keys(TYPE).find(k=>k!==kat);if(andre)sv.insertAdjacentHTML('beforeend',`<small><button data-kat="${ak}">${andre} treff blant ${TYPE[ak].best}</button></small>`);
+  if(s&&!t.length&&!onsk.length&&SKY.token)sv.insertAdjacentHTML('beforeend',`<small><button data-nytt="onske">Sett «${e(raa)}» på ønskelisten</button></small>`);
+  const grupper=!s&&(sort==='t'||sort==='p'||sort==='r');let forrige=null;
+  $('liste').innerHTML=l.map(([f])=>{let h='';if(grupper){let b;if(sort==='t'){const c=uten(f.tittel)[0]||'#';b=/[a-zæøåäö]/i.test(c)?c.toUpperCase():/[a-z]/.test(n(c))?n(c)[0].toUpperCase():'#'}else b=(sort==='p'?f.regi:f.roller)?.[0]||'Ukjent';
+    if(b!==forrige)h=sort==='t'||b==='Ukjent'?`<li class="bok">${e(b)}</li>`:`<li class="bok"><button data-person="${e(b)}">${e(b)}</button></li>`;forrige=b}return h+kort(f)}).join('');
+  syn.disconnect();document.querySelectorAll('#liste img[data-pakke]').forEach((i,k)=>k<14?last(i):syn.observe(i));lastEgne($('liste'));
+}
+function tegnOnsker(raa,s,ord){
+  const l=POST.filter(p=>p.status==='onske').filter(p=>!s||treff(p,s,ord)).sort((x,y)=>(y.lagt_til||'').localeCompare(x.lagt_til||''));
+  $('svar').innerHTML=s?`${l.length} ønske${l.length===1?'':'r'} med «${e(raa)}»`:`${l.length} ønske${l.length===1?'':'r'}`;
+  $('liste').innerHTML=l.length?l.map(kort).join(''):`<li class="tom-liste">${s?'Ingen ønsker passer.':'Ønskelisten er tom. Trykk «Legg til» for å sette en film eller bok på listen, gjerne med bilde av omslaget. Eller skann strekkoden i butikken.'}</li>`;lastEgne($('liste'));
+}
+
+// --- Visning av én tittel
+const lenkerFor=f=>{const L=f.lenker||{},t=f.tittel,ar=f.ar||'';const ut=[];
+  if(L.imdb)ut.push(a('https://www.imdb.com/title/'+L.imdb+'/','IMDb'));
+  if(L.wno)ut.push(a(L.wno,'Wikipedia (norsk)'));if(L.wen)ut.push(a(L.wen,'Wikipedia (engelsk)'));
+  if(f.s==='film')ut.push(a(L.yt?'https://www.youtube.com/watch?v='+L.yt:`https://www.youtube.com/results?search_query=${q(t+' '+ar+' trailer')}`,L.yt?'Trailer':'Søk etter trailer'));
+  if(L.kilde)ut.push(a(L.kilde,'Kilde'));
+  if(f.s==='bok'&&!L.kilde)ut.push(a(`https://www.google.com/search?q=${q('"'+t+'" '+(f.regi?.[0]||''))}`,'Søk på nettet'));
+  if(f.status==='onske'){ut.push(a(`https://www.finn.no/recommerce/forsale/search?q=${q(t)}`,'Finn.no'));if(f.s==='bok')ut.push(a(`https://www.abebooks.com/servlet/SearchResults?kn=${q(t+' '+(f.regi?.[0]||''))}`,'AbeBooks'))}
+  const l=ut.filter(Boolean);return l.length?`<p class="lenker">${l.join('')}</p>`:''};
+const DEL={d1:'Disk 1',d2:'Disk 2',d3:'Disk 3','disc 1':'Disk 1','disc 2':'Disk 2',bonus:'Ekstramateriale',ekstra:'Ekstramateriale',extras:'Ekstramateriale',special_features:'Ekstramateriale',d2_ekstra:'Disk 2 (ekstra)'};
+const spill=(id,film)=>{if(!MAC)return'';const l=(FILER[id]||[]).filter(x=>(x.film||'')===(film||''));if(!l.length)return'';
+  return `<p class="spill">${l.map(x=>`<a href="samlingen://spill?fil=${q(x.sti)}" title="${e(x.sti)}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l11 6-11 6z" fill="currentColor"/></svg>${x.del?e(DEL[x.del.toLowerCase()]||x.del.replace(/_/g,' ')):'Spill av'}</a>`).join('')}</p>`};
+const personknapper=(l,kl='')=>l.map(x=>`<button data-person="${e(x)}" class="${kl}">${e(x)}</button>`).join('');
+function vis(id){
+  const f=F.find(x=>x.id===id);if(!f)return;const T=TYPE[f.s]||{navn:'',person:'Person',strek:'Strekkode'};
+  const b=f.bilder||[],ub=f.ubilder||[],fl=F.filter(x=>x._k===f._k&&x!==f&&x.status!=='onske');
+  const figs=ub.length?ub.map((u,k)=>`<figure><button data-stor aria-label="Vis bilde ${k+1} stort"><img src="${TOM}" data-bilde="${e(u)}" alt="Bilde ${k+1} av ${e(f.tittel)}"></button><figcaption>Bilde ${k+1} av ${ub.length}</figcaption></figure>`).join('')
+    :b.map(s=>`<figure><button data-stor aria-label="Vis ${s==='f'?'forsiden':'baksiden'} stort"><img src="${TOM}" data-pakke="stor-${Math.floor(f.p/5)}" data-n="${e(id)}-${s}" alt="${s==='f'?'Forsiden':'Baksiden'} av ${e(f.tittel)}"></button><figcaption>${s==='f'?'Forside':'Bakside'}${f[s+'m']?`<br>${e(f[s+'m'])}`:''}</figcaption></figure>`).join('');
+  const nb=ub.length||b.length,ensf=['f','b'].filter(s=>!b.includes(s)&&/^ensfarget/i.test(f[s+'m']||'')).map(s=>`${s==='f'?'Forsiden':'Baksiden'} er ${e(f[s+'m'].toLowerCase())}.`).join(' ');
+  const andre=(f.skuespillere||[]).filter(x=>!(f.roller||[]).some(r=>n(r)===n(x)));
+  const nt=NOT[id]||{};
+  $('innh').innerHTML=`<article class="film ${nb<2?'en':''}">${nb?`<div class="rull" tabindex="0" aria-label="Bilder">${figs}</div>`:''}
+${nb>1?`<button class="snu">${ub.length?'Neste bilde':'Se baksiden'}</button>`:''}<div><h2 id="vt">${e(f.tittel)}</h2>${f.alt.length?`<p class="ogsa">${e(f.alt.join(' · '))}</p>`:''}
+<p class="fakta">${e([f.status==='onske'&&'På ønskelisten',f.status==='onske'&&T.navn,f.ar,f.min&&f.min+' min',f.format,f.sjanger?.join(', ')].filter(Boolean).join(' · '))}</p>
+${spill(f.id)}${f.tekst?`<p class="tekst">${e(f.tekst)} <span class="kilde">${e(f.tkilde||'')}</span></p>`:''}${lenkerFor(f)}
+${f.usikker?'<p class="hand">Tittelen er lest av ryggen og ikke bekreftet ennå.</p>':''}${f.merknad?`<p class="hand">${e(f.merknad)}</p>`:''}${ensf?`<p class="hand">${ensf}</p>`:''}
+${f.handling?`<details><summary>Handling fra iCollect (engelsk)</summary><p class="hand">${e(f.handling)}</p></details>`:''}<dl>
+${f.innhold?.length?`<dt>Innhold</dt><dd><ul class="innhold">${f.innhold.map(x=>`<li><b>${e(x.t)}</b>${x.ar?` (${e(x.ar)})`:''}${x.alt?.length?` · ${e(x.alt.join(' · '))}`:''}${spill(f.id,x.t)}${x.tekst?`<br>${e(x.tekst)}`:''}${lenkerFor({s:'film',tittel:x.alt?.[0]||x.t,ar:x.ar,lenker:x.lenker})}</li>`).join('')}</ul></dd>`:''}
+${f.regi?.length?`<dt>${f.s==='film'?'Regi':T.person}</dt><dd>${personknapper(f.regi)}</dd>`:''}${f.roller?.length?`<dt>Hovedroller</dt><dd>${personknapper(f.roller,'hovedrolle')}</dd>`:''}${andre.length?`<dt>${f.roller?.length?'Andre roller':'Skuespillere'}</dt><dd>${personknapper(andre)}</dd>`:''}
+${f.forlag?`<dt>Forlag</dt><dd>${e(f.forlag)}</dd>`:''}${f.utgave?`<dt>Utgave</dt><dd>${e(f.utgave)}</dd>`:''}${f.tekstet?`<dt>Undertekster</dt><dd>${e(f.tekstet.join(', '))}</dd>`:''}${f.strekkode?`<dt>${T.strek}</dt><dd>${e(f.strekkode)}</dd>`:''}
+${f.lagt_til?`<dt>${f.status==='onske'?'Ønsket':'Registrert'}</dt><dd>${dato(f.lagt_til)}${f.egen?' (lagt inn i appen)':''}</dd>`:''}${fl.length?`<dt>Flere like</dt><dd>Du har ${fl.length+1} eksemplarer.${fl.some(x=>x.strekkode)?` Det andre har strekkode ${e(fl.map(x=>x.strekkode).filter(Boolean).join(', '))}.`:''}</dd>`:''}</dl>
+${f.egen?`<div class="mine"><h3>Din post</h3>${f.notat?`<p class="hand">${e(f.notat)}</p>`:''}<div class="rad-knapper">${f.status==='onske'?`<button class="knapp hoved" data-kjopt="${e(f.pid)}">Kjøpt – flytt til samlingen</button>`:''}<button class="knapp" data-endre="${e(f.pid)}">Endre</button><button class="knapp" data-slett="${e(f.pid)}">Slett</button></div></div>`
+:SKY.token?`<div class="mine"><h3>Dine notater</h3><label>Utlånt til<input type="text" id="utlant" value="${e(nt.utlant||'')}" autocomplete="off"></label><label>Notat<textarea id="notat">${e(nt.notat||'')}</textarea></label><p class="lagret" id="lagret" role="status"></p></div>`:''}</div></article>`;
+  $('innh').querySelectorAll('img[data-pakke]').forEach(last);lastEgne($('innh'));if(!$('vis').open)$('vis').showModal();$('vis').scrollTop=0;
+  if(!f.egen&&SKY.token)for(const k of['utlant','notat'])$(k).addEventListener('change',()=>lagreNotat(id));
+}
+function lagreNotat(id){const d={utlant:$('utlant').value.trim(),notat:$('notat').value.trim()};
+  MINE.notater[id]=!d.utlant&&!d.notat?{slettet:true,_t:naa()}:{...d,_t:naa()};mineLagret();$('lagret').textContent='Lagret.'}
+
+// --- Personside
+function person(navn){
+  const p=P[navn]||{},nk=n(navn);
+  const har=F.filter(f=>f.status!=='onske'&&[...f.regi||[],...f.roller||[],...f.skuespillere||[]].some(x=>n(x)===nk));
+  const L=p.lenker||{};const l=[L.wno&&a(L.wno,'Wikipedia (norsk)'),L.wen&&a(L.wen,'Wikipedia (engelsk)'),L.imdb&&a('https://www.imdb.com/name/'+L.imdb+'/','IMDb'),L.web&&a(L.web,'Hjemmeside')].filter(Boolean);
+  const grupper=Object.keys(TYPE).map(k=>[k,har.filter(f=>f.s===k).sort(sorter.a)]).filter(x=>x[1].length);
+  $('innh').innerHTML=`<article class="film"><div><h2 id="vt">${e(navn)}</h2>${p.om?`<p class="ogsa">${e(p.om)}</p>`:''}
+${p.tekst?`<p class="tekst">${e(p.tekst)} <span class="kilde">${e(p.tkilde||'')}</span></p>`:'<p class="tekst kilde">Ingen omtale ennå.</p>'}${l.length?`<p class="lenker">${l.join('')}</p>`:''}
+${grupper.map(([k,l])=>`<h3 style="margin-top:22px;font-size:24px">${TYPE[k].fl[0].toUpperCase()+TYPE[k].fl.slice(1)} i samlingen (${l.length})</h3><ul class="personer">${l.map(f=>`<li class="kort"><button data-id="${e(f.id)}"><span class="oms ${f.s[0]}">${omslag(f)}</span><span class="nvn">${e(f.tittel)}</span><span class="un">${e([f.ar,(f.roller||[]).some(x=>n(x)===nk)?'hovedrolle':(f.regi||[]).some(x=>n(x)===nk)?(f.s==='film'?'regi':''):'rolle'].filter(Boolean).join(' · '))}</span></button></li>`).join('')}</ul>`).join('')}
+<p style="margin-top:18px"><button class="knapp" data-sok="${e(navn)}">Søk på navnet</button></p></div></article>`;
+  $('innh').querySelectorAll('img[data-pakke]').forEach(last);lastEgne($('innh'));if(!$('vis').open)$('vis').showModal();$('vis').scrollTop=0;
+}
+
+// --- Legg til / endre (med bilder) og ønskeliste
+let skjemaBilder=[],skjemaPid=null,skjemaEkstra={},funn=null;
+async function tilJpeg(fil,maks){const bm=await createImageBitmap(fil,{imageOrientation:'from-image'});const r=Math.min(1,maks/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*r);c.height=Math.round(bm.height*r);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise(o=>c.toBlob(o,'image/jpeg',.82))}
+function skjema(p={},status){
+  skjemaPid=p.pid||null;skjemaBilder=(p.ubilder||[]).map(id=>({id}));skjemaEkstra={roller:p.roller||[],lenker:p.lenker||{}};status=p.status||status||'har';const type=p.s||(TYPE[kat]?kat:'film');
+  $('innh').innerHTML=`<form class="skjema" id="skjema"><h2 id="vt">${skjemaPid?'Endre':'Legg til'}</h2>
+<div class="to-valg" role="radiogroup" aria-label="Hvor">${[['har','I samlingen'],['onske','På ønskelisten']].map(([k,t])=>`<label><input type="radio" name="status" value="${k}" ${status===k?'checked':''}><span>${t}</span></label>`).join('')}</div>
+<div class="to-valg" role="radiogroup" aria-label="Type">${Object.entries(TYPE).map(([k,t])=>`<label><input type="radio" name="type" value="${k}" ${type===k?'checked':''}><span>${t.navn}</span></label>`).join('')}</div>
+<label>Strekkode eller ISBN<span>Skann den, så fyller appen ut boken av seg selv. Strekkoder på filmer kan ikke slås opp.</span><input type="text" name="strekkode" inputmode="numeric" value="${e(p.strekkode||'')}" autocomplete="off"></label>
+<p class="rad-knapper" style="margin:-6px 0 0"><button type="button" class="knapp" id="skannSkjema">Skann strekkoden</button></p>
+<p class="melding" id="skjemaMld" role="status" hidden></p>
+<label>Tittel<input type="text" name="tittel" required value="${e(p.tittel||'')}" autocomplete="off"></label>
+<p class="rad-knapper" id="faktaRad" style="margin:-6px 0 0"${type==='film'?'':' hidden'}><button type="button" class="knapp" id="hentFakta">Hent regi, år og roller fra Wikipedia</button></p><div id="faktaValg"></div>
+<label>Annen tittel<span>Originaltittel eller norsk tittel</span><input type="text" name="alt" value="${e((p.alt||[]).join(' · '))}" autocomplete="off"></label>
+<label><b id="personlbl">${TYPE[type].person}</b><input type="text" name="person" value="${e(p.regi?.[0]||'')}" autocomplete="off"></label>
+<label>År<input type="number" name="ar" inputmode="numeric" value="${e(p.ar||'')}"></label>
+<label>Forlag<input type="text" name="forlag" value="${e(p.forlag||'')}" autocomplete="off"></label>
+<div><label for="taBilde">Bilder</label><p class="kilde" style="margin:2px 0 8px">Ta så mange du vil: forside, bakside, strekkode.</p>
+<div class="miniatyr" id="mini"></div><p class="rad-knapper" style="margin:8px 0 0"><button type="button" class="knapp" id="taBilde">Ta eller velg bilde</button></p>
+<input type="file" id="bildefil" accept="image/*" multiple hidden></div>
+<label>Notat<textarea name="notat">${e(p.notat||'')}</textarea></label>
+<div class="rad-knapper"><button class="knapp hoved" id="lagre">Lagre</button><button type="button" class="knapp" id="avbryt">Avbryt</button></div></form>`;
+  miniatyr();if(!$('vis').open)$('vis').showModal();$('vis').scrollTop=0;
+  const sk=$('skjema');
+  sk.addEventListener('change',v=>{const t=v.target.name;if(t==='type'){$('personlbl').textContent=TYPE[v.target.value].person;$('faktaRad').hidden=v.target.value!=='film'}if(t==='tittel'||t==='alt'||t==='strekkode')dobbel();if(t==='strekkode')fyllIsbn()});
+  $('taBilde').onclick=()=>$('bildefil').click();
+  $('bildefil').onchange=async v=>{const filer=[...v.target.files];v.target.value='';for(const fil of filer){try{skjemaBilder.push({blob:await tilJpeg(fil,1800)})}catch(x){mld('Klarte ikke å lese et av bildene.')}}miniatyr()};
+  $('skannSkjema').onclick=()=>skann('skjema');$('hentFakta').onclick=hentFakta;
+  $('avbryt').onclick=ut;sk.onsubmit=v=>{v.preventDefault();lagre()};
+  if(p.tittel||p.strekkode)dobbel();if(p.strekkode&&!p.pid&&!p.tittel)fyllIsbn();
+}
+function miniatyr(){$('mini').innerHTML=skjemaBilder.map((b,k)=>{if(b.blob)b.url??=URL.createObjectURL(b.blob);return `<figure><img src="${e(b.url||TOM)}" ${b.url?'':`data-bilde="${e(b.id)}"`} alt="Bilde ${k+1}"><button type="button" data-fjern="${k}" aria-label="Fjern bilde ${k+1}">×</button></figure>`}).join('');lastEgne($('mini'))}
+const mld=t=>{const m=$('skjemaMld');if(!m)return;m.hidden=!t;m.textContent=t||''};
+const sifre=s=>String(s||'').replace(/\D/g,'').replace(/^0+/,'');
+function dobbel(){const sk=$('skjema');if(!sk)return;const ts=[sk.tittel.value,...sk.alt.value.split('·')].map(n).filter(Boolean),kode=sifre(sk.strekkode.value);if(!ts.length&&!kode)return mld('');
+  const like=F.filter(f=>f.pid!==skjemaPid&&(ts.some(t=>f._t===t||f._o.includes(t)||f._inn.some(([,x])=>x.includes(t)))||kode&&sifre(f.strekkode)===kode));
+  mld(like.length?`Obs: ${like.map(f=>`«${f.tittel}» ${f.status==='onske'?'står på ønskelisten':'finnes i samlingen'}`).join(', ')}.`:'')}
+const erIsbn=k=>/^97[89]\d{10}$/.test(k);
+async function isbnOppslag(i){
+  try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+i);const v=(await r.json()).items?.[0]?.volumeInfo;if(v?.title)return{tittel:v.title+(v.subtitle?': '+v.subtitle:''),person:(v.authors||[]).join(', '),ar:(v.publishedDate||'').slice(0,4),forlag:v.publisher||''}}catch(x){}
+  try{const r=await fetch('https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:'+i);const v=(await r.json())['ISBN:'+i];if(v?.title)return{tittel:v.title+(v.subtitle?': '+v.subtitle:''),person:(v.authors||[]).map(x=>x.name).join(', '),ar:(String(v.publish_date||'').match(/\d{4}/)||[''])[0],forlag:v.publishers?.[0]?.name||''}}catch(x){}
+  return null}
+async function fyllIsbn(){const sk=$('skjema');if(!sk)return;const k=sk.strekkode.value.replace(/\D/g,'');if(!erIsbn(k))return;
+  mld('Slår opp ISBN …');const b=await isbnOppslag(k);if(!$('skjema'))return;
+  if(!b){mld('Fant ikke ISBN-nummeret i bokbasene. Skriv inn selv.');return}
+  sk.querySelector('input[name=type][value=bok]').checked=true;$('personlbl').textContent=TYPE.bok.person;$('faktaRad').hidden=true;
+  const sett=(f,v)=>{if(v&&!sk[f].value)sk[f].value=v};sett('tittel',b.tittel);sett('person',b.person);sett('ar',b.ar);sett('forlag',b.forlag);
+  mld('Fylt ut fra ISBN. Se over feltene.');setTimeout(()=>{const m=$('skjemaMld')?.textContent;dobbel();if(!$('skjemaMld')?.textContent)mld(m)},0)}
+const WD='https://www.wikidata.org/w/api.php?format=json&origin=*&',wurl=(l,t)=>`https://${l}.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g,'_'))}`;
+async function wdFilm(t){
+  const sok=await Promise.all(['nb','en'].map(l=>fetch(WD+'action=wbsearchentities&type=item&limit=8&language='+l+'&uselang='+l+'&search='+q(t)).then(r=>r.json()).catch(()=>({}))));
+  const ids=[...new Set(sok.flatMap(j=>(j.search||[]).map(x=>x.id)))].slice(0,15);if(!ids.length)return[];
+  const g=await (await fetch(WD+'action=wbgetentities&props=claims|labels|sitelinks&languages=nb|en&sitefilter=nowiki|enwiki&ids='+ids.join('|'))).json();
+  const v=(c,p)=>(c[p]||[]).map(x=>x.mainsnak?.datavalue?.value).filter(Boolean);
+  const l=ids.map(id=>g.entities?.[id]).filter(x=>x?.claims?.P57).map(x=>({nb:x.labels?.nb?.value,en:x.labels?.en?.value,ar:(v(x.claims,'P577').map(y=>y.time).sort()[0]||'').slice(1,5),regi:v(x.claims,'P57').map(y=>y.id),roller:v(x.claims,'P161').slice(0,4).map(y=>y.id),imdb:v(x.claims,'P345')[0],wno:x.sitelinks?.nowiki?.title,wen:x.sitelinks?.enwiki?.title})).slice(0,6);
+  const pid=[...new Set(l.flatMap(x=>[...x.regi,...x.roller]))],navn={};
+  if(pid.length){const j=await (await fetch(WD+'action=wbgetentities&props=labels&languages=nb|en&ids='+pid.slice(0,50).join('|'))).json();for(const[k,x]of Object.entries(j.entities||{}))navn[k]=x.labels?.nb?.value||x.labels?.en?.value}
+  return l.map(x=>({...x,regi:x.regi.map(i=>navn[i]).filter(Boolean),roller:x.roller.map(i=>navn[i]).filter(Boolean)}))}
+let faktaTreff=[];
+async function hentFakta(){const sk=$('skjema'),t=sk.tittel.value.trim()||sk.alt.value.split('·')[0].trim();if(!t){mld('Skriv tittelen først.');return}
+  mld('Søker i Wikipedia …');try{faktaTreff=await wdFilm(t)}catch(x){faktaTreff=[]}if(!$('skjema'))return;
+  if(!faktaTreff.length){mld(`Fant ingen film som heter «${t}». Prøv originaltittelen.`);return}
+  mld(faktaTreff.length===1?'Er det denne?':'Hvilken av disse?');
+  $('faktaValg').innerHTML=`<ul class="valgliste">${faktaTreff.map((x,i)=>`<li><button type="button" data-fakta="${i}"><b>${e(x.nb||x.en)}</b>${x.en&&x.en!==x.nb?` · ${e(x.en)}`:''} (${e(x.ar||'?')})<br><span class="kilde">${e(['Regi: '+(x.regi.join(', ')||'ukjent'),x.roller.slice(0,2).join(', ')].filter(Boolean).join(' · '))}</span></button></li>`).join('')}</ul>`}
+function velgFakta(x){const sk=$('skjema');if(!sk.tittel.value.trim())sk.tittel.value=x.nb||x.en;
+  if(!sk.alt.value.trim())sk.alt.value=[x.nb,x.en].filter((y,i,l)=>y&&l.indexOf(y)===i&&n(y)!==n(sk.tittel.value)).join(' · ');
+  if(!sk.person.value.trim())sk.person.value=x.regi.join(', ');if(!sk.ar.value)sk.ar.value=x.ar;
+  skjemaEkstra={roller:x.roller,lenker:{...(x.imdb&&{imdb:x.imdb}),...(x.wno&&{wno:wurl('no',x.wno)}),...(x.wen&&{wen:wurl('en',x.wen)})}};
+  $('faktaValg').innerHTML='';mld('Hentet regi, år, roller og lenker. Se over feltene.')}
+const nyId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+async function lagre(){const sk=$('skjema'),knapp=$('lagre');const d=Object.fromEntries(new FormData(sk));if(!d.tittel.trim())return;
+  knapp.disabled=true;mld('Lagrer …');
+  try{const ids=[];for(const b of skjemaBilder){if(b.id)ids.push(b.id);else{const id=nyId();await idbPut('mine:'+id,b.blob);(SKY.venter??=[]).push(id);ids.push(id)}}
+    const gammel=skjemaPid?MINE.poster[skjemaPid]:null,fjernet=(gammel?.bilder||[]).filter(id=>!ids.includes(id));
+    const post={s:d.type,status:d.status,tittel:d.tittel.trim(),alt:d.alt.split('·').map(x=>x.trim()).filter(Boolean),person:d.person.trim(),ar:d.ar?Number(d.ar):null,strekkode:d.strekkode.replace(/\s/g,''),forlag:d.forlag.trim(),notat:d.notat.trim(),bilder:ids,roller:skjemaEkstra.roller||[],lenker:skjemaEkstra.lenker||{},lagt:gammel?.lagt||idag()};
+    fjernBilder(fjernet);settPost(skjemaPid||nyId(),post);funn=null;$('lest').hidden=true;
+    ut();velg(post.status==='onske'?'onske':post.s)}
+  catch(x){knapp.disabled=false;mld('Ble ikke lagret på denne enheten. Prøv igjen.')}}
+
+// --- Strekkode: skann med kameraet, ta bilde, eller skriv sifrene
+const gyldig=k=>{if(!/^(\d{8}|\d{12,13})$/.test(k))return false;const d=[...k].map(Number),c=d.pop();const s=d.reverse().reduce((a,x,i)=>a+x*(i%2?1:3),0);return(10-s%10)%10===c};
+const FORMATER=['ean_13','ean_8','upc_a','upc_e'];
+const nat='BarcodeDetector'in window?BarcodeDetector.getSupportedFormats().then(f=>FORMATER.some(x=>f.includes(x))?new BarcodeDetector({formats:FORMATER.filter(x=>f.includes(x))}):null).catch(()=>null):Promise.resolve(null);
+let leser=null,strom=null,skannMal=null,skannTimer=null;
+function zx(){if(!leser&&window.ZXing){const h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);leser=new ZXing.MultiFormatReader();leser.setHints(h)}return leser}
+function dekod(c){if(!zx())return null;const{width:w,height:h}=c,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,g=new Uint8ClampedArray(w*h);
+  for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*306+d[i+1]*601+d[i+2]*117)>>10;
+  try{return leser.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,w,h)))).getText()}catch(x){return null}}
+const skannMld=t=>{$('skannMld').hidden=!t;$('skannMld').textContent=t||''};
+async function skann(mal){skannMal=mal;skannMld('');$('skannKode').value='';$('skann').showModal();
+  if(!navigator.mediaDevices?.getUserMedia)return skannMld('Kameraet kan ikke brukes her. Ta bilde i stedet, eller skriv sifrene.');
+  try{strom=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(x){return skannMld('Fikk ikke bruke kameraet. Gi appen lov til kameraet, eller ta bilde i stedet.')}
+  if(!$('skann').open)return stopp();
+  const v=$('video');v.srcObject=strom;await v.play().catch(()=>{});
+  const det=await nat,c=document.createElement('canvas');
+  const runde=async()=>{if(!strom)return;let kode=null;
+    try{if(det)kode=(await det.detect(v))[0]?.rawValue;
+      else if(v.videoWidth){const w=v.videoWidth,h=v.videoHeight,cw=Math.round(w*.8),ch=Math.round(h*.34);c.width=Math.min(cw,1280);c.height=Math.round(ch*c.width/cw);c.getContext('2d',{willReadFrequently:true}).drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,c.width,c.height);kode=dekod(c)}}catch(x){}
+    if(kode&&gyldig(kode))return ferdig(kode);skannTimer=setTimeout(runde,120)};
+  runde()}
+function stopp(){clearTimeout(skannTimer);strom?.getTracks().forEach(t=>t.stop());strom=null;$('video').srcObject=null}
+function ferdig(kode){navigator.vibrate?.(60);stopp();$('skann').close();if(skannMal==='skjema'){const sk=$('skjema');if(sk){sk.strekkode.value=kode;dobbel();fyllIsbn()}}else kodeSok(kode)}
+async function bildeKode(fil){skannMld('Leser strekkoden på bildet …');
+  try{const bm=await createImageBitmap(fil,{imageOrientation:'from-image'}),det=await nat;
+    if(det){const r=await det.detect(bm);if(r[0]?.rawValue&&gyldig(r[0].rawValue))return ferdig(r[0].rawValue)}
+    for(const rot of[0,90]){const sk=Math.min(1,2000/Math.max(bm.width,bm.height)),w=Math.round(bm.width*sk),h=Math.round(bm.height*sk),c=document.createElement('canvas');
+      c.width=rot?h:w;c.height=rot?w:h;const x=c.getContext('2d',{willReadFrequently:true});if(rot){x.translate(h,0);x.rotate(Math.PI/2)}x.drawImage(bm,0,0,w,h);
+      const k=dekod(c);if(k&&gyldig(k))return ferdig(k)}
+    skannMld('Fant ingen strekkode på bildet. Ta et nytt bilde nærmere, eller skriv sifrene.')}
+  catch(x){skannMld('Klarte ikke å lese bildet. Prøv igjen, eller skriv sifrene.')}}
+async function kodeSok(kode){const l=$('lest'),k=sifre(kode);l.hidden=false;funn=null;
+  const eks=F.filter(f=>sifre(f.strekkode)===k);
+  if(eks.length){const f=eks.find(x=>x.status!=='onske')||eks[0];velg(f.status==='onske'?'onske':f.s,false);$('sok').value=f.tittel;tegn();
+    l.innerHTML=`<b>Strekkode ${e(kode)}: ${f.status==='onske'?'står på ønskelisten.':'du har den.'}</b>`;location.hash='vis-'+f.id;return}
+  funn={strekkode:kode};
+  if(erIsbn(kode)){l.innerHTML=`<b>ISBN ${e(kode)} finnes ikke i samlingen.</b> Slår opp boken …`;const b=await isbnOppslag(kode);
+    if(b){funn={...funn,...b,s:'bok'};velg('bok',false);$('sok').value=b.tittel.split(':')[0];tegn();l.innerHTML=`<b>ISBN ${e(kode)} finnes ikke i samlingen.</b> Det er «${e(b.tittel)}»${b.person?' av '+e(b.person):''}${b.ar?' ('+e(b.ar)+')':''}. Over listen ser du om du har en annen utgave.`}
+    else{funn.s='bok';l.innerHTML=`<b>ISBN ${e(kode)} finnes ikke i samlingen,</b> og bokbasene kjenner den ikke. Søk på tittelen for å se om du har en annen utgave.`}}
+  else{funn.s='film';velg('film',false);$('sok').value='';tegn();l.innerHTML=`<b>Strekkode ${e(kode)} finnes ikke i samlingen.</b> Strekkoder på filmer kan ikke slås opp, så skriv tittelen i søkefeltet for å se om du har en annen utgave.`}
+  if(SKY.token)l.insertAdjacentHTML('beforeend',`<span class="rad-knapper" style="margin-top:8px"><button class="knapp" data-funn="onske">Sett på ønskelisten</button><button class="knapp" data-funn="har">Legg i samlingen</button></span>`);
+  scrollTo(0,0)}
+
+// --- Navigasjon
+const rute=()=>{const h=decodeURIComponent(location.hash);let m;if(m=h.match(/^#vis-(.+)$/))vis(m[1]);else if(m=h.match(/^#p-(.+)$/))person(m[1]);else if($('vis').open&&!$('skjema'))$('vis').close()};
+const ut=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);$('vis').open&&$('vis').close()};
+const velg=(k,topp=true)=>{kat=k;document.querySelectorAll('.kat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kat===k));sortvalg();$('sort').disabled=k==='onske';tegn();if(topp)scrollTo(0,0)};
+$('sok').addEventListener('input',()=>{if(!funn)$('lest').hidden=true;tegn();scrollTo(0,0)});$('sort').onchange=tegn;
+$('rad').onclick=()=>{const p=$('liste').classList.toggle('rad');$('rad').setAttribute('aria-pressed',p)};
+$('kamera').onclick=()=>skann('sok');
+$('skannLukk').onclick=()=>$('skann').close();$('skann').addEventListener('close',stopp);
+$('skannBilde').onclick=()=>$('skannFil').click();$('skannFil').onchange=v=>{const f=v.target.files[0];v.target.value='';if(f)bildeKode(f)};
+$('skannKode').addEventListener('change',v=>{const k=v.target.value.replace(/\D/g,'');if(k.length>=8)ferdig(k);else skannMld('Strekkoden har 8 eller 13 sifre.')});
+$('ny').onclick=()=>skjema({},kat==='onske'?'onske':'har');
+document.addEventListener('click',v=>{const k=v.target.closest('button');if(!k)return v.target===$('vis')&&ut();const d=k.dataset;
+  if(d.id){location.hash='vis-'+d.id}
+  else if(d.person){location.hash='p-'+encodeURIComponent(d.person)}
+  else if(d.kat)velg(d.kat);
+  else if(d.sok){ut();if(kat==='onske')velg('film');$('sok').value=d.sok;tegn();scrollTo(0,0)}
+  else if(d.nytt){skjema({tittel:$('sok').value.trim(),...(funn&&{strekkode:funn.strekkode,s:funn.s})},d.nytt)}
+  else if(d.funn&&funn){skjema({s:funn.s,tittel:funn.tittel||$('sok').value.trim(),regi:funn.person?[funn.person]:[],ar:funn.ar,forlag:funn.forlag,strekkode:funn.strekkode},d.funn)}
+  else if(d.fakta){velgFakta(faktaTreff[+d.fakta])}
+  else if('koble'in d){visKoble()}
+  else if(d.fjern){skjemaBilder.splice(+d.fjern,1);miniatyr()}
+  else if(d.kjopt){const x=MINE.poster[d.kjopt];if(x){settPost(d.kjopt,{...x,status:'har',lagt:idag()});ut();velg(x.s||'film')}}
+  else if(d.endre){const p=POST.find(x=>x.pid===d.endre);if(p)skjema(p)}
+  else if(d.slett){const p=POST.find(x=>x.pid===d.slett);if(p&&confirm(`Slette «${p.tittel}»${p.ubilder.length?' og bildene':''}? Det kan ikke angres.`)){fjernBilder(p.ubilder);MINE.poster[d.slett]={slettet:true,_t:naa()};mineLagret();lesMine();samle();ut()}}
+  else if('stor'in d){const i=$('stor').firstElementChild;i.src=k.querySelector('img').src;$('stor').showModal()}
+  else if(k.className==='snu'){const r=k.previousElementSibling,w=r.clientWidth+14,nr=Math.round(r.scrollLeft/w),mx=r.children.length-1,ny=nr>=mx?0:nr+1;r.scrollTo({left:ny*w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(!k.textContent.startsWith('Neste'))k.textContent=ny?'Se forsiden':'Se baksiden'}});
+$('lukk').onclick=ut;$('vis').addEventListener('cancel',v=>{v.preventDefault();ut()});$('stor').onclick=()=>$('stor').close();
+addEventListener('hashchange',rute);
+
+// --- Lagring på enheten: omslag og bilder i nettleserens database (IndexedDB), egne poster i localStorage.
+//     Camp Kalori deler nettadressen og rydder alle hurtiglagre (Cache Storage) når den oppdateres – derfor IndexedDB.
+const idb=new Promise((ok,feil)=>{const r=indexedDB.open('samlingen',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>feil(r.error)});
+const idbKall=(m,f)=>idb.then(d=>new Promise((ok,feil)=>{const t=d.transaction('b',m),r=f(t.objectStore('b'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>feil(t.error)}));
+const idbGet=k=>idbKall('readonly',s=>s.get(k)),idbPut=(k,v)=>idbKall('readwrite',s=>s.put(v,k)),idbDel=k=>idbKall('readwrite',s=>s.delete(k)),idbKeys=()=>idbKall('readonly',s=>s.getAllKeys());
+const LAGER='samlingen-data';let SKY={},MINE={poster:{},notater:{}};
+try{SKY=JSON.parse(localStorage.getItem('samlingen_sky'))||{}}catch(x){}
+try{MINE={...MINE,...JSON.parse(localStorage.getItem('samlingen_mine'))}}catch(x){}
+const skyLagre=()=>{try{localStorage.setItem('samlingen_sky',JSON.stringify(SKY))}catch(x){}};
+const naa=()=>new Date().toISOString();
+
+// --- Det private lageret på GitHub: samlingen, omslagene og filkoblingen (lagt ut av Claude), og mine.json + bilder/ (skrevet av appen)
+function gh(sti,o={}){return fetch((SKY.api||'https://api.github.com')+sti,{method:o.method||'GET',cache:'no-store',headers:{Authorization:'Bearer '+SKY.token,Accept:'application/vnd.github+json',...o.headers},body:o.body?JSON.stringify(o.body):undefined})}
+const repo=()=>'/repos/'+SKY.eier+'/'+LAGER,RAA={headers:{Accept:'application/vnd.github.raw+json'}};
+function b64Tekst(b64){const s=atob(b64.replace(/\s/g,''));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)}
+function tekstB64(t){const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function blobB64(b){return new Promise((ok,feil)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=()=>feil(fr.error);fr.readAsDataURL(b)})}
+async function hentTre(){const r=await gh(repo()+'/git/trees/main?recursive=1');if(!r.ok)throw{status:r.status};const t={};for(const x of(await r.json()).tree||[])if(x.type==='blob')t[x.path]=x.sha;
+  SKY.tre=t;skyLagre();idbKeys().then(async l=>{const ok=new Set(Object.values(t));for(const k of l)if(String(k).startsWith('sha:')&&!ok.has(k.slice(4)))await idbDel(k)}).catch(()=>{});return t}
+let treP=null;const nyttTre=()=>treP??=hentTre().finally(()=>setTimeout(()=>treP=null,30000));
+// Innholdet hentes etter sha og lagres på enheten, så det samme omslaget aldri hentes to ganger.
+const henter={};
+function fil(sti){const sha=SKY.tre?.[sti];if(!sha)return Promise.reject({status:404});
+  return henter[sha]??=(async()=>{let b=await idbGet('sha:'+sha).catch(()=>null);if(b)return b;
+    const r=await gh(repo()+'/git/blobs/'+sha,RAA);if(!r.ok)throw{status:r.status};b=await r.blob();idbPut('sha:'+sha,b).catch(()=>{});return b})().catch(x=>{delete henter[sha];throw x})}
+const json=sti=>fil(sti).then(b=>b.text()).then(JSON.parse);
+const bildeUrl={};
+function bilde(id){return bildeUrl[id]??=(async()=>{let b=await idbGet('mine:'+id).catch(()=>null);if(!b){if(!SKY.tre?.['bilder/'+id+'.jpg'])await nyttTre().catch(()=>{});b=await fil('bilder/'+id+'.jpg')}return URL.createObjectURL(b)})().catch(()=>{delete bildeUrl[id];return TOM})}
+function lastEgne(el){el?.querySelectorAll('img[data-bilde]').forEach(i=>bilde(i.dataset.bilde).then(u=>{i.src=u}))}
+async function lastData(){const[d,p,fl]=await Promise.all([json('samling.json'),json('personer.json').catch(()=>({})),json('filer.json').catch(()=>({}))]);
+  for(const k in pakker)delete pakker[k];BASIS=d;P=p;FILER=fl.filer||{};for(const f of BASIS)indeks(f);sortvalg();lesMine();samle();rute()}
+
+function samle(){
+  F=BASIS.concat(POST);antall={};
+  for(const f of F)if(f.status!=='onske')antall[f._k]=(antall[f._k]||0)+1;
+  document.querySelectorAll('.kat button').forEach(b=>b.lastChild.textContent=b.dataset.kat==='onske'?POST.filter(p=>p.status==='onske').length:F.filter(f=>f.s===b.dataset.kat&&f.status!=='onske').length);
+  tegn();if($('vis').open&&!$('skjema'))rute();
+}
+// --- Egne poster (lagt til, ønsker) og notater: én fil, mine.json, flettet per post etter tidsstempel
+function fraMine(pid,x){const p={id:'u'+pid,pid,egen:true,s:TYPE[x.s]?x.s:'film',status:x.status==='onske'?'onske':'har',tittel:String(x.tittel||'Uten tittel'),alt:Array.isArray(x.alt)?x.alt.map(String):[],regi:x.person?[String(x.person)]:[],roller:Array.isArray(x.roller)?x.roller.map(String):[],lenker:x.lenker||{},ar:x.ar?String(x.ar):'',strekkode:String(x.strekkode||''),forlag:String(x.forlag||''),notat:String(x.notat||''),ubilder:Array.isArray(x.bilder)?x.bilder.map(String):[],lagt_til:String(x.lagt||'')};indeks(p);return p}
+function lesMine(){POST=Object.entries(MINE.poster).filter(([,x])=>!x.slettet).map(([k,x])=>fraMine(k,x));NOT={};for(const[k,x]of Object.entries(MINE.notater))if(!x.slettet)NOT[k]=x}
+let opptatt=false,synkFeil=null,synkT=null;
+function mineLagret(){try{localStorage.setItem('samlingen_mine',JSON.stringify(MINE))}catch(x){}SKY.ulagret=true;skyLagre();synkMerke();clearTimeout(synkT);synkT=setTimeout(synk,2000)}
+function settPost(pid,x){MINE.poster[pid]={...x,_t:naa()};mineLagret();lesMine();samle()}
+function fjernBilder(ids){if(!ids?.length)return;SKY.venter=(SKY.venter||[]).filter(i=>!ids.includes(i));(SKY.slett??=[]).push(...ids);skyLagre();for(const i of ids)idbDel('mine:'+i).catch(()=>{})}
+function flett(a,b){const ut={poster:{...a.poster},notater:{...a.notater}};let inn=0;
+  for(const k of['poster','notater'])for(const[id,x]of Object.entries(b?.[k]||{})){const y=ut[k][id];if(!y||(x._t||'')>(y._t||'')){if(JSON.stringify(x)!==JSON.stringify(y))inn++;ut[k][id]=x}}
+  return{db:ut,inn}}
+async function bilderOpp(){
+  for(const id of[...(SKY.venter||[])]){const b=await idbGet('mine:'+id).catch(()=>null);
+    if(b){const w=await gh(repo()+'/contents/bilder/'+id+'.jpg',{method:'PUT',body:{message:'Bilde '+id,content:await blobB64(b)}});if(!w.ok&&w.status!==422)throw{status:w.status}}
+    SKY.venter=SKY.venter.filter(x=>x!==id);skyLagre()}
+  for(const id of[...(SKY.slett||[])]){const r=await gh(repo()+'/contents/bilder/'+id+'.jpg');
+    if(r.ok){const w=await gh(repo()+'/contents/bilder/'+id+'.jpg',{method:'DELETE',body:{message:'Slett bilde '+id,sha:(await r.json()).sha}});if(!w.ok&&w.status!==404)throw{status:w.status}}
+    else if(r.status!==404)throw{status:r.status};
+    SKY.slett=SKY.slett.filter(x=>x!==id);skyLagre()}}
+async function synk(){if(opptatt||!SKY.token||!SKY.eier)return;opptatt=true;synkMerke();let inn=0;
+  try{for(let forsok=0;;forsok++){
+      const r=await gh(repo()+'/contents/mine.json');let der=null,sha=null;
+      if(r.ok){const j=await r.json();sha=j.sha;der=JSON.parse(j.content?b64Tekst(j.content):await (await gh(repo()+'/git/blobs/'+j.sha,RAA)).text())}
+      else if(r.status!==404)throw{status:r.status};
+      if(der){const m=flett(MINE,der);MINE=m.db;inn+=m.inn;try{localStorage.setItem('samlingen_mine',JSON.stringify(MINE))}catch(x){}}
+      await bilderOpp();
+      if(der&&!flett(der,MINE).inn)break;                       // lageret har alt vi har
+      const w=await gh(repo()+'/contents/mine.json',{method:'PUT',body:{message:'Synk '+naa(),content:tekstB64(JSON.stringify(MINE)),...(sha&&{sha})}});
+      if((w.status===409||w.status===422)&&forsok<3)continue;     // den andre enheten lagret i mellomtiden: hent og flett på nytt
+      if(!w.ok)throw{status:w.status};break}
+    SKY.ulagret=false;SKY.sist=naa();skyLagre();synkFeil=null;if(inn){lesMine();samle()}}
+  catch(x){synkFeil=x?.status===401||x?.status===403?'nokkel':'nett'}
+  finally{opptatt=false;synkMerke()}}
+function synkMerke(){const el=$('synk');if(!el)return;const venter=SKY.ulagret||(SKY.venter||[]).length||(SKY.slett||[]).length;
+  el.innerHTML=!SKY.token?'Ikke koblet til. <button data-koble>Koble til</button>':opptatt?'Synker …':synkFeil==='nokkel'?'Nøkkelen virker ikke lenger. <button data-koble>Koble til på nytt</button>'
+    :synkFeil?'Ikke synket: får ikke kontakt med GitHub. Det du har lagt inn, ligger trygt på denne enheten.':venter?'Venter på synk …':`Synket ${SKY.sist?new Date(SKY.sist).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'}):''}. Samme data på iPhone og Mac.`}
+let sistTre=0;
+async function oppfrisk(){synk();if(Date.now()-sistTre<600000)return;sistTre=Date.now();const gml=JSON.stringify(SKY.tre);await hentTre().catch(()=>{});if(JSON.stringify(SKY.tre)!==gml)lastData().catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)oppfrisk()});
+setInterval(()=>{if(!document.hidden)synk()},60000);
+
+// --- Tilkobling: nøkkelen hører til enheten og synkes aldri
+async function kobleTil(token){const gml=SKY;SKY={token:token.trim(),api:gml.api};let feil=null;
+  try{const u=await gh('/user');
+    if(u.status===401)feil='GitHub godtok ikke nøkkelen. Sjekk at hele nøkkelen kom med.';else if(!u.ok)feil='GitHub svarte med feil '+u.status+'. Prøv igjen om litt.';
+    else{SKY.eier=(await u.json()).login;const l=await gh(repo());
+      if(l.status===404)feil=`Nøkkelen har ikke tilgang til lageret «${LAGER}». Kjør «Sett opp Samlingen» på Mac-en først.`;else if(!l.ok)feil='GitHub svarte med feil '+l.status+'. Prøv igjen om litt.';
+      else if((await l.json()).private!==true)feil=`Lageret «${LAGER}» er ikke privat. Appen legger ikke samlingen i et åpent lager.`}}
+  catch(x){feil='Får ikke kontakt med GitHub. Sjekk nettet og prøv igjen.'}
+  if(feil)SKY=gml;else skyLagre();return feil}
+function visKoble(meld){
+  $('innh').innerHTML=`<form class="skjema" id="koble"><h2 id="vt">Koble til samlingen</h2>${meld?`<p class="melding">${e(meld)}</p>`:''}
+<p>Samlingen ligger i et privat lager på GitHub. Lim inn tilgangsnøkkelen, den samme som Camp Kalori bruker. Det gjør du én gang på hver enhet. «Sett opp Samlingen» på Mac-en kopierer den, så du kan lime den inn på iPhonen.</p>
+<label>Tilgangsnøkkel<input type="password" id="nokkel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+<p class="melding" id="kobleMld" role="status" hidden></p><div class="rad-knapper"><button class="knapp hoved">Koble til</button></div></form>`;
+  if(!$('vis').open)$('vis').showModal();$('vis').scrollTop=0;
+  $('koble').onsubmit=async v=>{v.preventDefault();const t=$('nokkel').value,m=$('kobleMld');m.hidden=false;if(!t.trim()){m.textContent='Lim inn nøkkelen først.';return}
+    m.textContent='Kobler til …';const f=await kobleTil(t);if(f){m.textContent=f;return}synkFeil=null;ut();start()}}
+async function start(){
+  if(!SKY.token){let ck=null;try{ck=JSON.parse(localStorage.getItem('campkalori_sky'))}catch(x){}   // på Mac-en deler Chrome-vinduet nøkkel med Camp Kalori
+    if(!ck?.token||await kobleTil(ck.token)){$('svar').textContent='Ikke koblet til ennå.';synkMerke();visKoble();return}}
+  $('ny').hidden=false;$('kamera').hidden=false;document.querySelector('[data-kat=onske]').hidden=false;lesMine();synkMerke();
+  if(SKY.tre)await lastData().catch(()=>{});
+  try{await hentTre();sistTre=Date.now();await lastData()}
+  catch(x){console.error('Samlingen:',x);if(x?.status===401||x?.status===403||x?.status===404){synkFeil='nokkel';visKoble('Nøkkelen virker ikke lenger, eller mangler tilgang til lageret.')}
+    else if(!BASIS.length)$('svar').textContent='Får ikke kontakt med GitHub. Sjekk nettet og prøv igjen.'}
+  synkMerke();synk()}
+if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  let hadde=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadde&&!$('vis').open&&!$('skann').open)location.reload();hadde=true})}
+start();
+}</script></body></html>
