@@ -91,6 +91,7 @@ textarea{min-height:88px;resize:vertical}
 .video{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:4/3}.video video{width:100%;height:100%;object-fit:cover;display:block}
 .sikte{position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 999px #0006}
 .spill{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.spill a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;background:var(--rod);color:#fff;text-decoration:none;font-weight:600}
+.lenkeknapp{font:inherit;color:var(--lenke);background:none;border:0;padding:6px 0;text-align:left;text-decoration:underline;cursor:pointer}
 .innhold .spill{margin:4px 0 2px}.innhold .spill a{min-height:36px;font-size:15px;padding:0 12px}
 .valgliste{display:grid;gap:6px;margin:0;padding:0;list-style:none}.valgliste button{width:100%;text-align:left;border:1px solid var(--strek);border-radius:6px;background:var(--felt);padding:10px 12px}
 #synk{margin:0 0 6px}#synk button{border:0;background:none;padding:0;color:var(--lenke);text-decoration:underline;font-weight:600}
@@ -108,7 +109,7 @@ footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--dus
 <select id="sort" aria-label="Sortering"></select></div></div>
 <p id="lest" hidden></p>
 <ul id="liste"></ul></main>
-<footer><p id="synk" role="status"></p><p id="bunn">Versjon 4 · DTG 2026-12-21-19:31 · erstatter versjon 3 (claude.ai-siden).<br><b>NY i versjon 4:</b> egen app på iPhone og Mac, virker uten nett · skann strekkoden i butikken · bøker fylles ut fra ISBN · filmer får regi, år og roller fra Wikipedia · «Spill av» på Mac-en starter filmen fra disken · iPhone og Mac synker via et privat lager.</p></footer>
+<footer><p id="synk" role="status"></p><p id="bunn">Versjon 5 · DTG 2026-12-23-09:35 · erstatter versjon 4 (DTG 2026-12-21-19:31).<br><b>NY i versjon 5:</b> hver film i samleboksene har egen plass med forside, og viser hvilken boks den ligger i · ekstramateriale og disk 2 vises også på iPhone.</p></footer>
 <dialog id="vis" aria-labelledby="vt"><div class="topp"><button id="lukk">Lukk</button></div><div id="innh"></div></dialog>
 <dialog id="stor" aria-label="Stort bilde"><img alt=""></dialog>
 <dialog id="skann" aria-labelledby="st"><div class="topp"><button id="skannLukk">Lukk</button></div><div class="skann"><h2 id="st">Skann strekkoden</h2>
@@ -140,9 +141,9 @@ const q=s=>encodeURIComponent(s);
 // --- Indeks for søk
 function indeks(f){
   f.alt=f.alt||[];f._t=n(f.tittel);f._tt=tett(f.tittel);f._o=f.alt.map(n);f._ot=f.alt.map(tett);
-  f._inn=(f.innhold||[]).map(x=>[x,[x.t,...(x.alt||[])].map(n)]);
+  f._inn=(f.innhold||[]).filter(x=>!x.id).map(x=>[x,[x.t,...(x.alt||[])].map(n)]);
   f._k=f.s+f._tt+(f.ar||'');
-  f._alt=n([f.tittel,...f.alt,f.ar,f.strekkode,f.forlag,...f.regi||[],...f.roller||[],...f.skuespillere||[],...(f.innhold||[]).flatMap(x=>[x.t,...(x.alt||[])])].join(' '));
+  f._alt=n([f.tittel,...f.alt,f.ar,f.strekkode,f.forlag,...f.regi||[],...f.roller||[],...f.skuespillere||[],...(f.innhold||[]).filter(x=>!x.id).flatMap(x=>[x.t,...(x.alt||[])])].join(' '));
 }
 // Poeng: tittel (3–2), innhold i en samleboks (2), navn eller annet (1). Alle ordene må finnes.
 function treff(f,s,ord){
@@ -165,13 +166,16 @@ const kort=f=>`<li><button data-id="${e(f.id)}"><span class="oms ${f.s[0]}">${om
 function tegn(){
   const raa=$('sok').value.trim(),s=n(raa),ord=s.split(' '),T=TYPE[kat],sv=$('svar'),sort=$('sort').value;
   if(kat==='onske')return tegnOnsker(raa,s,ord);
-  const alle=F.filter(f=>f.status!=='onske').map(f=>[f,s?treff(f,s,ord):1]).filter(x=>x[1]),l=alle.filter(x=>x[0].s===kat),andre=s?alle.length-l.length:0;
+  let alle=F.filter(f=>f.status!=='onske').map(f=>[f,s?treff(f,s,ord):1]).filter(x=>x[1]);
+  if(s){const i=new Set(alle.filter(x=>x[1]>1&&x[0].boks).map(x=>x[0].boks.id));alle=alle.filter(x=>!i.has(x[0].id))}   // filmen vises, ikke også boksen den ligger i
+  const l=alle.filter(x=>x[0].s===kat),andre=s?alle.length-l.length:0;
   l.sort((x,y)=>y[1]-x[1]||sorter[sort](x[0],y[0]));
   const t=l.filter(x=>x[1]>1),via=t.find(x=>x[0]._via);
   const onsk=s?POST.filter(p=>p.status==='onske'&&treff(p,s,ord)>0):[];
-  if(!s)sv.innerHTML=`${l.length} ${T.fl}`;
+  const bx=l.filter(x=>x[0].innhold?.some(y=>y.id)).length,ib=t.length===1&&t[0][0].boks;
+  if(!s)sv.innerHTML=`${l.length-bx} ${T.fl}${bx?` og ${bx} samlebokser`:''}`;
   else if(t.length===1&&via)sv.innerHTML=`Ja, «${e(via[0]._via.t)}» ligger i samleboksen «${e(via[0].tittel)}»`;
-  else if(t.length)sv.innerHTML=`Ja, du har ${t.length===1?'den':t.length+' med «'+e(raa)+'» i tittelen'}${via?`<small>«${e(via[0]._via.t)}» ligger i samleboksen «${e(via[0].tittel)}»</small>`:''}${l.length>t.length?`<small>og ${l.length-t.length} til der «${e(raa)}» er nevnt</small>`:''}`;
+  else if(t.length)sv.innerHTML=`Ja, du har ${t.length===1?'den':t.length+' med «'+e(raa)+'» i tittelen'}${ib?`<small>Den ligger i samleboksen «${e(ib.t)}»</small>`:''}${via?`<small>«${e(via[0]._via.t)}» ligger i samleboksen «${e(via[0].tittel)}»</small>`:''}${l.length>t.length?`<small>og ${l.length-t.length} til der «${e(raa)}» er nevnt</small>`:''}`;
   else if(l.length)sv.innerHTML=`${l.length} ${l.length===1?T.navn.toLowerCase():T.fl} med «${e(raa)}»<small>Ingen tittel passer, men navn, år eller strekkode gjør det.</small>`;
   else{const m=likt(s);sv.innerHTML=`Nei, fant ikke «${e(raa)}» blant ${T.best}.${onsk.length?'':`<small>${T.tips}</small>`}${m.length?`<small>Mente du ${m.map(f=>`<button data-sok="${e(f.tittel)}">${e(f.tittel)}</button>`).join(' eller ')}?</small>`:''}`}
   if(onsk.length)sv.insertAdjacentHTML('beforeend',`<small>På ønskelisten: ${onsk.map(p=>`<button data-id="${e(p.id)}">${e(p.tittel)}</button>`).join(', ')}</small>`);
@@ -198,8 +202,10 @@ const lenkerFor=f=>{const L=f.lenker||{},t=f.tittel,ar=f.ar||'';const ut=[];
   if(f.status==='onske'){ut.push(a(`https://www.finn.no/recommerce/forsale/search?q=${q(t)}`,'Finn.no'));if(f.s==='bok')ut.push(a(`https://www.abebooks.com/servlet/SearchResults?kn=${q(t+' '+(f.regi?.[0]||''))}`,'AbeBooks'))}
   const l=ut.filter(Boolean);return l.length?`<p class="lenker">${l.join('')}</p>`:''};
 const DEL={d1:'Disk 1',d2:'Disk 2',d3:'Disk 3','disc 1':'Disk 1','disc 2':'Disk 2',bonus:'Ekstramateriale',ekstra:'Ekstramateriale',extras:'Ekstramateriale',special_features:'Ekstramateriale',d2_ekstra:'Disk 2 (ekstra)'};
-const spill=(id,film)=>{if(!MAC)return'';const l=(FILER[id]||[]).filter(x=>(x.film||'')===(film||''));if(!l.length)return'';
-  return `<p class="spill">${l.map(x=>`<a href="samlingen://spill?fil=${q(x.sti)}" title="${e(x.sti)}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l11 6-11 6z" fill="currentColor"/></svg>${x.del?e(DEL[x.del.toLowerCase()]||x.del.replace(/_/g,' ')):'Spill av'}</a>`).join('')}</p>`};
+const delnavn=x=>x.del?DEL[x.del.toLowerCase()]||x.del.replace(/_/g,' '):'';
+const spill=(id,film)=>{const alle=FILER[id]||[];let l=alle.filter(x=>(x.film||'')===(film||''));if(!l.length&&film)l=alle.filter(x=>!x.film);if(!l.length)return'';
+  if(!MAC)return l.length>1?`<p class="kilde">På filmdisken: ${l.map(x=>e(delnavn(x)||'Filmen')).join(' · ')}</p>`:'';
+  return `<p class="spill">${l.map(x=>`<a href="samlingen://spill?fil=${q(x.sti)}" title="${e(x.sti)}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l11 6-11 6z" fill="currentColor"/></svg>${e(delnavn(x)||'Spill av')}</a>`).join('')}</p>`};
 const personknapper=(l,kl='')=>l.map(x=>`<button data-person="${e(x)}" class="${kl}">${e(x)}</button>`).join('');
 function vis(id){
   const f=F.find(x=>x.id===id);if(!f)return;const T=TYPE[f.s]||{navn:'',person:'Person',strek:'Strekkode'};
@@ -212,10 +218,10 @@ function vis(id){
   $('innh').innerHTML=`<article class="film ${nb<2?'en':''}">${nb?`<div class="rull" tabindex="0" aria-label="Bilder">${figs}</div>`:''}
 ${nb>1?`<button class="snu">${ub.length?'Neste bilde':'Se baksiden'}</button>`:''}<div><h2 id="vt">${e(f.tittel)}</h2>${f.alt.length?`<p class="ogsa">${e(f.alt.join(' · '))}</p>`:''}
 <p class="fakta">${e([f.status==='onske'&&'På ønskelisten',f.status==='onske'&&T.navn,f.ar,f.min&&f.min+' min',f.format,f.sjanger?.join(', ')].filter(Boolean).join(' · '))}</p>
-${spill(f.id)}${f.tekst?`<p class="tekst">${e(f.tekst)} <span class="kilde">${e(f.tkilde||'')}</span></p>`:''}${lenkerFor(f)}
+${f.boks?`<p class="ogsa">I samleboksen <button class="lenkeknapp" data-id="${e(f.boks.id)}">${e(f.boks.t)}</button></p>`:''}${f.boks?spill(f.boks.id,f.boks.film):spill(f.id)}${f.tekst?`<p class="tekst">${e(f.tekst)} <span class="kilde">${e(f.tkilde||'')}</span></p>`:''}${lenkerFor(f)}
 ${f.usikker?'<p class="hand">Tittelen er lest av ryggen og ikke bekreftet ennå.</p>':''}${f.merknad?`<p class="hand">${e(f.merknad)}</p>`:''}${ensf?`<p class="hand">${ensf}</p>`:''}
 ${f.handling?`<details><summary>Handling fra iCollect (engelsk)</summary><p class="hand">${e(f.handling)}</p></details>`:''}<dl>
-${f.innhold?.length?`<dt>Innhold</dt><dd><ul class="innhold">${f.innhold.map(x=>`<li><b>${e(x.t)}</b>${x.ar?` (${e(x.ar)})`:''}${x.alt?.length?` · ${e(x.alt.join(' · '))}`:''}${spill(f.id,x.t)}${x.tekst?`<br>${e(x.tekst)}`:''}${lenkerFor({s:'film',tittel:x.alt?.[0]||x.t,ar:x.ar,lenker:x.lenker})}</li>`).join('')}</ul></dd>`:''}
+${f.innhold?.length?`<dt>Innhold</dt><dd><ul class="innhold">${f.innhold.map(x=>`<li>${x.id?`<button class="lenkeknapp" data-id="${e(x.id)}"><b>${e(x.t)}</b></button>`:`<b>${e(x.t)}</b>`}${x.ar?` (${e(x.ar)})`:''}${x.alt?.length?` · ${e(x.alt.join(' · '))}`:''}${spill(f.id,x.t)}${x.tekst?`<br>${e(x.tekst)}`:''}${lenkerFor({s:'film',tittel:x.alt?.[0]||x.t,ar:x.ar,lenker:x.lenker})}</li>`).join('')}</ul></dd>`:''}
 ${f.regi?.length?`<dt>${f.s==='film'?'Regi':T.person}</dt><dd>${personknapper(f.regi)}</dd>`:''}${f.roller?.length?`<dt>Hovedroller</dt><dd>${personknapper(f.roller,'hovedrolle')}</dd>`:''}${andre.length?`<dt>${f.roller?.length?'Andre roller':'Skuespillere'}</dt><dd>${personknapper(andre)}</dd>`:''}
 ${f.forlag?`<dt>Forlag</dt><dd>${e(f.forlag)}</dd>`:''}${f.utgave?`<dt>Utgave</dt><dd>${e(f.utgave)}</dd>`:''}${f.tekstet?`<dt>Undertekster</dt><dd>${e(f.tekstet.join(', '))}</dd>`:''}${f.strekkode?`<dt>${T.strek}</dt><dd>${e(f.strekkode)}</dd>`:''}
 ${f.lagt_til?`<dt>${f.status==='onske'?'Ønsket':'Registrert'}</dt><dd>${dato(f.lagt_til)}${f.egen?' (lagt inn i appen)':''}</dd>`:''}${fl.length?`<dt>Flere like</dt><dd>Du har ${fl.length+1} eksemplarer.${fl.some(x=>x.strekkode)?` Det andre har strekkode ${e(fl.map(x=>x.strekkode).filter(Boolean).join(', '))}.`:''}</dd>`:''}</dl>
@@ -230,7 +236,7 @@ function lagreNotat(id){const d={utlant:$('utlant').value.trim(),notat:$('notat'
 // --- Personside
 function person(navn){
   const p=P[navn]||{},nk=n(navn);
-  const har=F.filter(f=>f.status!=='onske'&&[...f.regi||[],...f.roller||[],...f.skuespillere||[]].some(x=>n(x)===nk));
+  const har=F.filter(f=>f.status!=='onske'&&!f.innhold?.some(x=>x.id)&&[...f.regi||[],...f.roller||[],...f.skuespillere||[]].some(x=>n(x)===nk));
   const L=p.lenker||{};const l=[L.wno&&a(L.wno,'Wikipedia (norsk)'),L.wen&&a(L.wen,'Wikipedia (engelsk)'),L.imdb&&a('https://www.imdb.com/name/'+L.imdb+'/','IMDb'),L.web&&a(L.web,'Hjemmeside')].filter(Boolean);
   const grupper=Object.keys(TYPE).map(k=>[k,har.filter(f=>f.s===k).sort(sorter.a)]).filter(x=>x[1].length);
   $('innh').innerHTML=`<article class="film"><div><h2 id="vt">${e(navn)}</h2>${p.om?`<p class="ogsa">${e(p.om)}</p>`:''}
@@ -427,7 +433,7 @@ async function lastData(){const[d,p,fl]=await Promise.all([json('samling.json'),
 function samle(){
   F=BASIS.concat(POST);antall={};
   for(const f of F)if(f.status!=='onske')antall[f._k]=(antall[f._k]||0)+1;
-  document.querySelectorAll('.kat button').forEach(b=>b.lastChild.textContent=b.dataset.kat==='onske'?POST.filter(p=>p.status==='onske').length:F.filter(f=>f.s===b.dataset.kat&&f.status!=='onske').length);
+  document.querySelectorAll('.kat button').forEach(b=>b.lastChild.textContent=b.dataset.kat==='onske'?POST.filter(p=>p.status==='onske').length:F.filter(f=>f.s===b.dataset.kat&&f.status!=='onske'&&!f.innhold?.some(x=>x.id)).length);
   tegn();if($('vis').open&&!$('skjema'))rute();
 }
 // --- Egne poster (lagt til, ønsker) og notater: én fil, mine.json, flettet per post etter tidsstempel
