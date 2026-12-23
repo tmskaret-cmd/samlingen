@@ -58,7 +58,7 @@ dialog::backdrop{background:#150a0bd9}
 figcaption{color:var(--dus);font-size:15px;margin-top:8px}
 .snu,.knapp{justify-self:center;min-height:44px;border:1px solid var(--strek);border-radius:6px;background:var(--felt);padding:0 18px;font-weight:600}
 .knapp.hoved{background:var(--rod);border-color:var(--rod);color:#fff}
-.film h2{font-size:40px;overflow-wrap:break-word}.ogsa{margin:4px 0 0;font-size:18px;color:var(--dus)}
+.film h2{font-size:40px;overflow-wrap:break-word}.ogsa{margin:4px 0 0;font-size:18px;color:var(--dus)}.tk{font-size:15px}
 .fakta{margin:8px 0 0;font-size:17px}.hand{max-width:66ch;white-space:pre-line}
 .tekst{max-width:66ch;font-size:17px;margin:14px 0 0}.kilde{color:var(--dus);font-size:14px}
 .lenker{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0}
@@ -109,7 +109,7 @@ footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--dus
 <select id="sort" aria-label="Sortering"></select></div></div>
 <p id="lest" hidden></p>
 <ul id="liste"></ul></main>
-<footer><p id="synk" role="status"></p><p id="bunn">Versjon 5 · DTG 2026-12-23-09:35 · erstatter versjon 4 (DTG 2026-12-21-19:31).<br><b>NY i versjon 5:</b> hver film i samleboksene har egen plass med forside, og viser hvilken boks den ligger i · ekstramateriale og disk 2 vises også på iPhone.</p></footer>
+<footer><p id="synk" role="status"></p><p id="bunn">Versjon 6 · DTG 2026-12-23-14:32 · erstatter versjon 5 (DTG 2026-12-23-09:35).<br><b>NY i versjon 6:</b> norsk, engelsk og original tittel er merket på filmsiden, og alle kan søkes på · utgave og undertekster er lest fra platen.</p></footer>
 <dialog id="vis" aria-labelledby="vt"><div class="topp"><button id="lukk">Lukk</button></div><div id="innh"></div></dialog>
 <dialog id="stor" aria-label="Stort bilde"><img alt=""></dialog>
 <dialog id="skann" aria-labelledby="st"><div class="topp"><button id="skannLukk">Lukk</button></div><div class="skann"><h2 id="st">Skann strekkoden</h2>
@@ -216,7 +216,7 @@ function vis(id){
   const andre=(f.skuespillere||[]).filter(x=>!(f.roller||[]).some(r=>n(r)===n(x)));
   const nt=NOT[id]||{};
   $('innh').innerHTML=`<article class="film ${nb<2?'en':''}">${nb?`<div class="rull" tabindex="0" aria-label="Bilder">${figs}</div>`:''}
-${nb>1?`<button class="snu">${ub.length?'Neste bilde':'Se baksiden'}</button>`:''}<div><h2 id="vt">${e(f.tittel)}</h2>${f.alt.length?`<p class="ogsa">${e(f.alt.join(' · '))}</p>`:''}
+${nb>1?`<button class="snu">${ub.length?'Neste bilde':'Se baksiden'}</button>`:''}<div><h2 id="vt">${e(f.tittel)}</h2>${f.titler?.length?`<p class="ogsa">${f.titler.map(([k,v])=>`<span class="tk">${e(k)}:</span> ${e(v)}`).join('<br>')}</p>`:f.alt.length&&(f.egen||f.s!=='film')?`<p class="ogsa">${e(f.alt.join(' · '))}</p>`:''}
 <p class="fakta">${e([f.status==='onske'&&'På ønskelisten',f.status==='onske'&&T.navn,f.ar,f.min&&f.min+' min',f.format,f.sjanger?.join(', ')].filter(Boolean).join(' · '))}</p>
 ${f.boks?`<p class="ogsa">I samleboksen <button class="lenkeknapp" data-id="${e(f.boks.id)}">${e(f.boks.t)}</button></p>`:''}${f.boks?spill(f.boks.id,f.boks.film):spill(f.id)}${f.tekst?`<p class="tekst">${e(f.tekst)} <span class="kilde">${e(f.tkilde||'')}</span></p>`:''}${lenkerFor(f)}
 ${f.usikker?'<p class="hand">Tittelen er lest av ryggen og ikke bekreftet ennå.</p>':''}${f.merknad?`<p class="hand">${e(f.merknad)}</p>`:''}${ensf?`<p class="hand">${ensf}</p>`:''}
