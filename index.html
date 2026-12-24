@@ -112,7 +112,7 @@ footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--dus
 <select id="sort" aria-label="Sortering"></select></div></div>
 <p id="lest" hidden></p>
 <ul id="liste"></ul></main>
-<footer><p id="synk" role="status"></p><p id="bunn">Versjon 7 · DTG 2026-12-24-23:21 · erstatter versjon 6 (DTG 2026-12-23-14:32).<br><b>NY i versjon 7:</b> trykk på «samlebokser» øverst for å se boksene og filmene i hver av dem.</p></footer>
+<footer><p id="synk" role="status"></p><p id="bunn">Versjon 8 · DTG 2026-12-24-23:26 · erstatter versjon 7 (DTG 2026-12-24-23:21).<br><b>NY i versjon 8:</b> samlebokser der en film må kopieres på nytt, sier hvilken film som mangler.</p></footer>
 <dialog id="vis" aria-labelledby="vt"><div class="topp"><button id="lukk">Lukk</button></div><div id="innh"></div></dialog>
 <dialog id="stor" aria-label="Stort bilde"><img alt=""></dialog>
 <dialog id="skann" aria-labelledby="st"><div class="topp"><button id="skannLukk">Lukk</button></div><div class="skann"><h2 id="st">Skann strekkoden</h2>
@@ -168,11 +168,12 @@ const kort=f=>`<li><button data-id="${e(f.id)}"><span class="oms ${f.s[0]}">${om
 
 // Samleboksene, hver med filmene som ligger i den
 const erBoks=f=>f.innhold?.some(x=>x.id);
+const mangler=(f,har)=>f.mangler?`${har} av ${har+f.mangler.length} filmer. ${f.mangler.join(' og ')} må kopieres på nytt.`:'';
 function tegnBokser(){
   const bx=F.filter(f=>f.s==='film'&&f.status!=='onske'&&erBoks(f)).map(f=>({...f,ar:f.ar||Math.min(...f.innhold.map(x=>x.ar||9999)),_f:f})).sort(sorter[$('sort').value]);
   $('svar').innerHTML=`${bx.length} samlebokser<small><button data-bokser="0">Vis alle filmene</button></small>`;
   $('liste').innerHTML=bx.map(({_f:f})=>{const l=f.innhold.map(x=>F.find(y=>y.id===x.id)).filter(Boolean);
-    return `<li class="boks"><button data-id="${e(f.id)}" aria-label="Vis boksen ${e(f.tittel)}"><span class="oms f">${omslag(f)}</span></button><div><h2><button data-id="${e(f.id)}">${e(f.tittel)}</button><small>${l.length} ${l.length===1?'film':'filmer'}</small></h2><ul>${l.map(kort).join('')}</ul></div></li>`}).join('');
+    return `<li class="boks"><button data-id="${e(f.id)}" aria-label="Vis boksen ${e(f.tittel)}"><span class="oms f">${omslag(f)}</span></button><div><h2><button data-id="${e(f.id)}">${e(f.tittel)}</button><small>${e(mangler(f,l.length))||`${l.length} ${l.length===1?'film':'filmer'}`}</small></h2><ul>${l.map(kort).join('')}</ul></div></li>`}).join('');
   lastListe();
 }
 const lastListe=()=>{syn.disconnect();document.querySelectorAll('#liste img[data-pakke]').forEach((i,k)=>k<14?last(i):syn.observe(i));lastEgne($('liste'))};
@@ -233,7 +234,7 @@ function vis(id){
 ${nb>1?`<button class="snu">${ub.length?'Neste bilde':'Se baksiden'}</button>`:''}<div><h2 id="vt">${e(f.tittel)}</h2>${f.titler?.length?`<p class="ogsa">${f.titler.map(([k,v])=>`<span class="tk">${e(k)}:</span> ${e(v)}`).join('<br>')}</p>`:f.alt.length&&(f.egen||f.s!=='film')?`<p class="ogsa">${e(f.alt.join(' · '))}</p>`:''}
 <p class="fakta">${e([f.status==='onske'&&'På ønskelisten',f.status==='onske'&&T.navn,f.ar,f.min&&f.min+' min',f.format,f.sjanger?.join(', ')].filter(Boolean).join(' · '))}</p>
 ${f.boks?`<p class="ogsa">I samleboksen <button class="lenkeknapp" data-id="${e(f.boks.id)}">${e(f.boks.t)}</button></p>`:''}${f.boks?spill(f.boks.id,f.boks.film):spill(f.id)}${f.tekst?`<p class="tekst">${e(f.tekst)} <span class="kilde">${e(f.tkilde||'')}</span></p>`:''}${lenkerFor(f)}
-${f.usikker?'<p class="hand">Tittelen er lest av ryggen og ikke bekreftet ennå.</p>':''}${f.merknad?`<p class="hand">${e(f.merknad)}</p>`:''}${ensf?`<p class="hand">${ensf}</p>`:''}
+${f.mangler?`<p class="hand">${e(mangler(f,f.innhold.length))}</p>`:''}${f.usikker?'<p class="hand">Tittelen er lest av ryggen og ikke bekreftet ennå.</p>':''}${f.merknad?`<p class="hand">${e(f.merknad)}</p>`:''}${ensf?`<p class="hand">${ensf}</p>`:''}
 ${f.handling?`<details><summary>Handling fra iCollect (engelsk)</summary><p class="hand">${e(f.handling)}</p></details>`:''}<dl>
 ${f.innhold?.length?`<dt>Innhold</dt><dd><ul class="innhold">${f.innhold.map(x=>`<li>${x.id?`<button class="lenkeknapp" data-id="${e(x.id)}"><b>${e(x.t)}</b></button>`:`<b>${e(x.t)}</b>`}${x.ar?` (${e(x.ar)})`:''}${x.alt?.length?` · ${e(x.alt.join(' · '))}`:''}${spill(f.id,x.t)}${x.tekst?`<br>${e(x.tekst)}`:''}${lenkerFor({s:'film',tittel:x.alt?.[0]||x.t,ar:x.ar,lenker:x.lenker})}</li>`).join('')}</ul></dd>`:''}
 ${f.regi?.length?`<dt>${f.s==='film'?'Regi':T.person}</dt><dd>${personknapper(f.regi)}</dd>`:''}${f.roller?.length?`<dt>Hovedroller</dt><dd>${personknapper(f.roller,'hovedrolle')}</dd>`:''}${andre.length?`<dt>${f.roller?.length?'Andre roller':'Skuespillere'}</dt><dd>${personknapper(andre)}</dd>`:''}
