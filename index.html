@@ -42,6 +42,9 @@ main{max-width:1240px;margin:auto;padding:14px max(4vw,16px) 60px}
 .oms{position:relative;display:block;aspect-ratio:5/7;border-radius:3px;overflow:hidden;background:var(--felt);box-shadow:0 1px 2px #0004,0 6px 16px #0002}
 .oms img{width:100%;height:100%;object-fit:cover;display:block}.oms.b img{object-fit:contain}
 #liste.rad{display:block}.rad li:not(.bok){border-bottom:1px solid var(--strek)}.rad .oms{flex:0 0 40px}.rad .tom{font-size:0}.rad .to{display:none}#liste.rad li>button{display:flex;gap:14px;align-items:center;padding:8px 0}.rad .nvn{margin:0}
+.boks{grid-column:1/-1;display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 20px;align-items:start;border-top:1px solid var(--strek);padding-top:16px}.boks h2{font-size:24px;overflow-wrap:break-word}.boks h2 button{border:0;background:none;padding:0;text-align:left;font:inherit}
+.boks h2 small{display:block;margin-top:4px;font:400 15px Barlow,system-ui,sans-serif;color:var(--dus)}.boks ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 12px;margin:12px 0 0;padding:0;list-style:none}
+#liste.rad .boks{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px;padding:14px 0}#liste.rad .boks>button{padding:0}.rad .boks ul{display:block;margin-top:6px}.rad .boks ul li:last-child{border:0}
 .tom{display:flex;align-items:flex-end;height:100%;padding:12px;font-size:25px;color:#fff;overflow:hidden;overflow-wrap:break-word;hyphens:auto}
 .to{position:absolute;top:8px;right:8px;background:#fff;color:#a8141f;font-weight:600;font-size:14px;padding:2px 8px;border-radius:4px}
 .nvn{display:block;margin-top:8px;font-weight:600;line-height:1.25}.un{display:block;color:var(--dus);font-size:14px}
@@ -97,7 +100,7 @@ textarea{min-height:88px;resize:vertical}
 #synk{margin:0 0 6px}#synk button{border:0;background:none;padding:0;color:var(--lenke);text-decoration:underline;font-weight:600}
 footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--dus);font-size:14px}
 @media(min-width:860px){.film{padding-top:32px}.rull figure{flex-basis:calc(50% - 7px)}.snu{display:none}.en{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.en figure{flex-basis:100%}dialog{height:auto;border-radius:8px}#stor{height:100dvh;border-radius:0}#stor img{width:auto}}
-@media(max-width:600px){header>div{grid-template-columns:minmax(0,1fr)}.kat button{padding:0 6px;font-size:16px}.kat button span{margin-left:4px}#liste{grid-template-columns:repeat(2,minmax(0,1fr))}.ikon .ord{display:none}}
+@media(max-width:600px){header>div{grid-template-columns:minmax(0,1fr)}.kat button{padding:0 6px;font-size:16px}.kat button span{margin-left:4px}#liste{grid-template-columns:repeat(2,minmax(0,1fr))}.ikon .ord{display:none}.boks{grid-template-columns:84px minmax(0,1fr);gap:4px 14px}.boks ul{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 10px}}
 </style></head><body>
 <header><div><div class="kat" role="group" aria-label="Samling"><button data-kat="film" aria-pressed="true">Filmer<span></span></button><button data-kat="bok" aria-pressed="false">Fotobøker<span></span></button><button data-kat="onske" aria-pressed="false" hidden>Ønsker<span></span></button></div>
 <div class="sokrad"><input id="sok" type="search" placeholder="Har jeg …? Tittel eller navn" aria-label="Søk i samlingen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
@@ -109,7 +112,7 @@ footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--dus
 <select id="sort" aria-label="Sortering"></select></div></div>
 <p id="lest" hidden></p>
 <ul id="liste"></ul></main>
-<footer><p id="synk" role="status"></p><p id="bunn">Versjon 6 · DTG 2026-12-23-14:32 · erstatter versjon 5 (DTG 2026-12-23-09:35).<br><b>NY i versjon 6:</b> norsk, engelsk og original tittel er merket på filmsiden, og alle kan søkes på · utgave og undertekster er lest fra platen.</p></footer>
+<footer><p id="synk" role="status"></p><p id="bunn">Versjon 7 · DTG 2026-12-24-23:21 · erstatter versjon 6 (DTG 2026-12-23-14:32).<br><b>NY i versjon 7:</b> trykk på «samlebokser» øverst for å se boksene og filmene i hver av dem.</p></footer>
 <dialog id="vis" aria-labelledby="vt"><div class="topp"><button id="lukk">Lukk</button></div><div id="innh"></div></dialog>
 <dialog id="stor" aria-label="Stort bilde"><img alt=""></dialog>
 <dialog id="skann" aria-labelledby="st"><div class="topp"><button id="skannLukk">Lukk</button></div><div class="skann"><h2 id="st">Skann strekkoden</h2>
@@ -126,7 +129,7 @@ const farger=['#7c1a22','#23405c','#5a3a1c','#2c2c34','#5b2350','#7a4a12','#1f4a
 // Typer. En ny samling (kameraer, LP-er) er en ny linje her.
 const TYPE={film:{navn:'Film',fl:'filmer',best:'filmene',person:'Regissør',strek:'Strekkode',rolle:true,tips:'Filmen kan stå under norsk eller engelsk tittel. Prøv også regissøren eller en skuespiller.'},
             bok:{navn:'Fotobok',fl:'fotobøker',best:'fotobøkene',person:'Fotograf',strek:'ISBN',tips:'Bøkene er lest av ryggene på hyllebildene, og noen rygger er ikke lest ennå. Prøv også fotografen.'}};
-let BASIS=[],F=[],P={},POST=[],NOT={},FILER={},antall={},kat='film';
+let BASIS=[],F=[],P={},POST=[],NOT={},FILER={},antall={},kat='film',bokser=false;
 const pakker={},pakke=u=>pakker[u]??=fil('pakker/'+u+'.json').then(b=>b.text()).then(JSON.parse).catch(()=>{delete pakker[u];return{}});
 const last=i=>pakke(i.dataset.pakke).then(p=>{const b=p[i.dataset.n];if(b)i.src=b});
 const syn=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){syn.unobserve(x.target);last(x.target)}}),{rootMargin:'400px'});
@@ -163,9 +166,20 @@ function sortvalg(){const T=TYPE[kat],v=$('sort').value;const o=[['t','Tittel'],
 const omslag=f=>{if(f.ubilder?.length)return `<img src="${TOM}" data-bilde="${e(f.ubilder[0])}" alt="">`;if(f.bilder?.length)return `<img src="${TOM}" data-pakke="lite-${Math.floor(f.p/24)}" data-n="${e(f.id)}" alt="">`;return `<span class="tom" style="background:${farger[[...String(f.id)].reduce((s,c)=>s+c.charCodeAt(0),0)%8]}">${e(f.tittel)}</span>`};
 const kort=f=>`<li><button data-id="${e(f.id)}"><span class="oms ${f.s[0]}">${omslag(f)}${antall[f._k]>1&&f.status!=='onske'?`<span class="to">${antall[f._k]} stk.</span>`:''}</span><span><span class="nvn">${e(f.tittel)}</span><span class="un">${e([f.ar,f.regi?.[0],kat==='onske'&&TYPE[f.s]?.navn].filter(Boolean).join(' · '))}</span></span></button></li>`;
 
+// Samleboksene, hver med filmene som ligger i den
+const erBoks=f=>f.innhold?.some(x=>x.id);
+function tegnBokser(){
+  const bx=F.filter(f=>f.s==='film'&&f.status!=='onske'&&erBoks(f)).map(f=>({...f,ar:f.ar||Math.min(...f.innhold.map(x=>x.ar||9999)),_f:f})).sort(sorter[$('sort').value]);
+  $('svar').innerHTML=`${bx.length} samlebokser<small><button data-bokser="0">Vis alle filmene</button></small>`;
+  $('liste').innerHTML=bx.map(({_f:f})=>{const l=f.innhold.map(x=>F.find(y=>y.id===x.id)).filter(Boolean);
+    return `<li class="boks"><button data-id="${e(f.id)}" aria-label="Vis boksen ${e(f.tittel)}"><span class="oms f">${omslag(f)}</span></button><div><h2><button data-id="${e(f.id)}">${e(f.tittel)}</button><small>${l.length} ${l.length===1?'film':'filmer'}</small></h2><ul>${l.map(kort).join('')}</ul></div></li>`}).join('');
+  lastListe();
+}
+const lastListe=()=>{syn.disconnect();document.querySelectorAll('#liste img[data-pakke]').forEach((i,k)=>k<14?last(i):syn.observe(i));lastEgne($('liste'))};
+
 function tegn(){
   const raa=$('sok').value.trim(),s=n(raa),ord=s.split(' '),T=TYPE[kat],sv=$('svar'),sort=$('sort').value;
-  if(kat==='onske')return tegnOnsker(raa,s,ord);
+  if(kat==='onske')return tegnOnsker(raa,s,ord);if(bokser&&kat==='film'&&!s)return tegnBokser();
   let alle=F.filter(f=>f.status!=='onske').map(f=>[f,s?treff(f,s,ord):1]).filter(x=>x[1]);
   if(s){const i=new Set(alle.filter(x=>x[1]>1&&x[0].boks).map(x=>x[0].boks.id));alle=alle.filter(x=>!i.has(x[0].id))}   // filmen vises, ikke også boksen den ligger i
   const l=alle.filter(x=>x[0].s===kat),andre=s?alle.length-l.length:0;
@@ -173,7 +187,7 @@ function tegn(){
   const t=l.filter(x=>x[1]>1),via=t.find(x=>x[0]._via);
   const onsk=s?POST.filter(p=>p.status==='onske'&&treff(p,s,ord)>0):[];
   const bx=l.filter(x=>x[0].innhold?.some(y=>y.id)).length,ib=t.length===1&&t[0][0].boks;
-  if(!s)sv.innerHTML=`${l.length-bx} ${T.fl}${bx?` og ${bx} samlebokser`:''}`;
+  if(!s)sv.innerHTML=`${l.length-bx} ${T.fl}${bx?` og <button data-bokser="1">${bx} samlebokser</button>`:''}`;
   else if(t.length===1&&via)sv.innerHTML=`Ja, «${e(via[0]._via.t)}» ligger i samleboksen «${e(via[0].tittel)}»`;
   else if(t.length)sv.innerHTML=`Ja, du har ${t.length===1?'den':t.length+' med «'+e(raa)+'» i tittelen'}${ib?`<small>Den ligger i samleboksen «${e(ib.t)}»</small>`:''}${via?`<small>«${e(via[0]._via.t)}» ligger i samleboksen «${e(via[0].tittel)}»</small>`:''}${l.length>t.length?`<small>og ${l.length-t.length} til der «${e(raa)}» er nevnt</small>`:''}`;
   else if(l.length)sv.innerHTML=`${l.length} ${l.length===1?T.navn.toLowerCase():T.fl} med «${e(raa)}»<small>Ingen tittel passer, men navn, år eller strekkode gjør det.</small>`;
@@ -184,7 +198,7 @@ function tegn(){
   const grupper=!s&&(sort==='t'||sort==='p'||sort==='r');let forrige=null;
   $('liste').innerHTML=l.map(([f])=>{let h='';if(grupper){let b;if(sort==='t'){const c=uten(f.tittel)[0]||'#';b=/[a-zæøåäö]/i.test(c)?c.toUpperCase():/[a-z]/.test(n(c))?n(c)[0].toUpperCase():'#'}else b=(sort==='p'?f.regi:f.roller)?.[0]||'Ukjent';
     if(b!==forrige)h=sort==='t'||b==='Ukjent'?`<li class="bok">${e(b)}</li>`:`<li class="bok"><button data-person="${e(b)}">${e(b)}</button></li>`;forrige=b}return h+kort(f)}).join('');
-  syn.disconnect();document.querySelectorAll('#liste img[data-pakke]').forEach((i,k)=>k<14?last(i):syn.observe(i));lastEgne($('liste'));
+  lastListe();
 }
 function tegnOnsker(raa,s,ord){
   const l=POST.filter(p=>p.status==='onske').filter(p=>!s||treff(p,s,ord)).sort((x,y)=>(y.lagt_til||'').localeCompare(x.lagt_til||''));
@@ -383,7 +397,8 @@ $('ny').onclick=()=>skjema({},kat==='onske'?'onske':'har');
 document.addEventListener('click',v=>{const k=v.target.closest('button');if(!k)return v.target===$('vis')&&ut();const d=k.dataset;
   if(d.id){location.hash='vis-'+d.id}
   else if(d.person){location.hash='p-'+encodeURIComponent(d.person)}
-  else if(d.kat)velg(d.kat);
+  else if(d.kat){bokser=false;velg(d.kat)}
+  else if(d.bokser){bokser=d.bokser==='1';tegn();scrollTo(0,0)}
   else if(d.sok){ut();if(kat==='onske')velg('film');$('sok').value=d.sok;tegn();scrollTo(0,0)}
   else if(d.nytt){skjema({tittel:$('sok').value.trim(),...(funn&&{strekkode:funn.strekkode,s:funn.s})},d.nytt)}
   else if(d.funn&&funn){skjema({s:funn.s,tittel:funn.tittel||$('sok').value.trim(),regi:funn.person?[funn.person]:[],ar:funn.ar,forlag:funn.forlag,strekkode:funn.strekkode},d.funn)}
