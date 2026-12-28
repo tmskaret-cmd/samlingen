@@ -112,7 +112,7 @@ footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--dus
 <select id="sort" aria-label="Sortering"></select></div></div>
 <p id="lest" hidden></p>
 <ul id="liste"></ul></main>
-<footer><p id="synk" role="status"></p><p id="bunn">Versjon 8 · DTG 2026-12-24-23:26 · erstatter versjon 7 (DTG 2026-12-24-23:21).<br><b>NY i versjon 8:</b> samlebokser der en film må kopieres på nytt, sier hvilken film som mangler.</p></footer>
+<footer><p id="synk" role="status"></p><p id="bunn">Versjon 9 · DTG 2026-12-28-07:52 · erstatter versjon 8 (DTG 2026-12-24-23:26).<br><b>NY i versjon 9:</b> 85 fotobøker, 9 av dem nye, med forside på alle og bakside på 71. Skanning finner nå også eldre bøker, som er registrert med ti-sifret ISBN.</p></footer>
 <dialog id="vis" aria-labelledby="vt"><div class="topp"><button id="lukk">Lukk</button></div><div id="innh"></div></dialog>
 <dialog id="stor" aria-label="Stort bilde"><img alt=""></dialog>
 <dialog id="skann" aria-labelledby="st"><div class="topp"><button id="skannLukk">Lukk</button></div><div class="skann"><h2 id="st">Skann strekkoden</h2>
@@ -128,7 +128,7 @@ const etternavn=s=>{const d=String(s).replace(/\s*\(.*\)$/,'').trim().split(/\s+
 const farger=['#7c1a22','#23405c','#5a3a1c','#2c2c34','#5b2350','#7a4a12','#1f4a4d','#44305e'];
 // Typer. En ny samling (kameraer, LP-er) er en ny linje her.
 const TYPE={film:{navn:'Film',fl:'filmer',best:'filmene',person:'Regissør',strek:'Strekkode',rolle:true,tips:'Filmen kan stå under norsk eller engelsk tittel. Prøv også regissøren eller en skuespiller.'},
-            bok:{navn:'Fotobok',fl:'fotobøker',best:'fotobøkene',person:'Fotograf',strek:'ISBN',tips:'Bøkene er lest av ryggene på hyllebildene, og noen rygger er ikke lest ennå. Prøv også fotografen.'}};
+            bok:{navn:'Fotobok',fl:'fotobøker',best:'fotobøkene',person:'Fotograf',strek:'ISBN',tips:'Bare de to første hyllene er registrert, så boken kan stå på en annen hylle. Prøv også fotografen.'}};
 let BASIS=[],F=[],P={},POST=[],NOT={},FILER={},antall={},kat='film',bokser=false;
 const pakker={},pakke=u=>pakker[u]??=fil('pakker/'+u+'.json').then(b=>b.text()).then(JSON.parse).catch(()=>{delete pakker[u];return{}});
 const last=i=>pakke(i.dataset.pakke).then(p=>{const b=p[i.dataset.n];if(b)i.src=b});
@@ -294,7 +294,8 @@ function skjema(p={},status){
 }
 function miniatyr(){$('mini').innerHTML=skjemaBilder.map((b,k)=>{if(b.blob)b.url??=URL.createObjectURL(b.blob);return `<figure><img src="${e(b.url||TOM)}" ${b.url?'':`data-bilde="${e(b.id)}"`} alt="Bilde ${k+1}"><button type="button" data-fjern="${k}" aria-label="Fjern bilde ${k+1}">×</button></figure>`}).join('');lastEgne($('mini'))}
 const mld=t=>{const m=$('skjemaMld');if(!m)return;m.hidden=!t;m.textContent=t||''};
-const sifre=s=>String(s||'').replace(/\D/g,'').replace(/^0+/,'');
+// Strekkoden på en bok er ISBN med 13 sifre; eldre bøker er registrert med 10. Gjør 10 om til 13, så skanningen treffer.
+const sifre=s=>{const k=String(s||'').toUpperCase().replace(/[^\dX]/g,'');if(/^\d{9}[\dX]$/.test(k)){const d='978'+k.slice(0,9);return d+(10-[...d].reduce((a,x,i)=>a+x*(i%2?3:1),0)%10)%10}return k.replace(/\D/g,'').replace(/^0+/,'')};
 function dobbel(){const sk=$('skjema');if(!sk)return;const ts=[sk.tittel.value,...sk.alt.value.split('·')].map(n).filter(Boolean),kode=sifre(sk.strekkode.value);if(!ts.length&&!kode)return mld('');
   const like=F.filter(f=>f.pid!==skjemaPid&&(ts.some(t=>f._t===t||f._o.includes(t)||f._inn.some(([,x])=>x.includes(t)))||kode&&sifre(f.strekkode)===kode));
   mld(like.length?`Obs: ${like.map(f=>`«${f.tittel}» ${f.status==='onske'?'står på ønskelisten':'finnes i samlingen'}`).join(', ')}.`:'')}

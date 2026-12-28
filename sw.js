@@ -2,7 +2,7 @@
    CACHE-linja settes av verktøy/publiser.py ut fra innholdet i appen. Ikke endre den for hånd.
    Dataene (samlingen, omslagene) hentes fra det private lageret av appen selv og ligger i IndexedDB.
    Bare egne cacher («samlingen-…») ryddes: Camp Kalori deler nettadressen. */
-const CACHE = 'samlingen-ae8c7efe3a';
+const CACHE = 'samlingen-982947babe';
 const FILES = ['./', './index.html', './manifest.json', './zxing.min.js', './ikon-180.png', './ikon-192.png', './ikon-512.png'];
 
 self.addEventListener('install', e => {
